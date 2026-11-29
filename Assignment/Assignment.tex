@@ -27,7 +27,8 @@
 \usepackage{fancyhdr}
 \usepackage{setspace}
 \usepackage{minted}
-\setminted{fontsize=\normalsize, baselinestretch=1, bgcolor=codebg}
+\setminted{fontsize=\normalsize, baselinestretch=1, bgcolor=codebg, breaklines}
+\setmintedinline{breaklines=true, breakbytokenanywhere=true}
 \usepackage{hyperref}
 \usepackage{xltabular}
 \usepackage{booktabs}
@@ -67,8 +68,8 @@
 }
 \makeatother
 
-\newcommand{\ts}[1]{\mintinline{typescript}{#1}}
-\newcommand{\sql}[1]{\mintinline{sql}{#1}}
+\newcommand{\sql}{\mintinline{sql}}
+\newcommand{\ts}{\mintinline{ts}}
 
 % ---------- Document variables ----------
 \newcommand{\myname}{Christoph Schabik, Sven Ziegler, Maximilian Leidl, Alina Pollich}
@@ -555,12 +556,6 @@ What each path will be for is described in \autoref{tbl:sitemap}.
 
 \subsection{Sequence diagrams}
 \subsubsection{Login}
-\begin{figure}[H]
-	\centering
-	\includegraphics[width=\linewidth]{sequence_login.drawio.png}
-	\caption{Sequence diagram for the login flow}
-	\label{fig:sequence_login}
-\end{figure}
 The sequence diagram (refer to \autoref{fig:sequence_login}) illustrates the login flow of a (on-trade) user.
 The involved components are the user, their browser and the CodeBrew website employing Auth.js, Drizzle ORM and PostgreSQL.
 
@@ -573,7 +568,7 @@ As the data gets submitted the browser sends it with a POST request to \code{/lo
 The website passes this information then to the backend, in this case to Auth.js.
 
 Auth.js passes then the user information to Drizzle utilising the function \linebreak \ts{db.query.users.findFirst({where: eq(users.email, email)})}.
-Subsequently, Drizzle prepares an SQL statement (\sql{SELECT * FROM users WHERE email = $1 LIMIT 1;}) and queries the PostgreSQL database, which yields either a row containing the user information or \sql{NONE} if no user is found.
+Subsequently, Drizzle prepares an SQL statement (\sql|SELECT * FROM users WHERE email = $1 LIMIT 1;|) and queries the PostgreSQL database, which yields either a row containing the user information or \sql{NONE} if no user is found.
 
 This result is then casted to either a \ts{User} object or \ts{undefined}.
 
@@ -589,6 +584,63 @@ If the password is incorrect, Auth.js raises an error and the website sends an H
 
 When no user was found utilising the provided email, Auth.js raises an error which gets generalised and forwarded to the browser.
 Lastly displays the browser the error message to the user.
+
+\begin{landscape}
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=\linewidth]{sequence_login.drawio.png}
+		\caption{Sequence diagram for the login flow}
+		\label{fig:sequence_login}
+	\end{figure}
+\end{landscape}
+
+\subsubsection{Accessing the dashboard}
+\autoref{fig.sequence_dashboard} shows the sequence of accessing the dashboard site.
+The user tries to access the site employing their browser.
+The browser sends an HTTP GET request to \code{/[company]/dashboard} which includes a JWT session token.
+The website tries to decode the JWT.
+If the decoding failes or no token is provided it redirects the user to the login page \code{/login}.
+The browser then renders the site and the error message and subsequently displays both to the user.
+
+When the decoding does not fail, the JWT will be sent to the Auth.js middleware which decodes the JWT again and collects the session data from it.
+Therefore, will the function \ts{await auth()} be utilised.
+If the session is not valid or expired, Auth.js will raise an error and the website redirects the user again to the login page.
+
+If the session is valid, Auth.js will check if the user still exists by calling \linebreak \ts{db.query.users.findFirst({where: eq(users.id, session.user.id)})}.
+The ORM translates this call to the SQL query \linebreak \sql{SELECT * FROM users WHERE id = $1;}.
+Subsequently, the database yields either a row or \ts{undefined}.
+The received data will then be transformed into either a \ts{User} object or \ts{undefined}.
+
+If the user is undefined, Auth.js raises an error, the website redirects to the login page and the browser displays the page containing the error message to the user.
+
+If the user does exist, Auth.js will return \ts{true}.
+The website now knows that the session is valid and the user still exists.
+After this, calls the website, the following function which employs Drizzle:
+\begin{minted}[gobble=1]{ts}
+  db.query.companies.getFeedback({where: eq(users.company_id, session.company_id
+\end{minted}
+to get the feedback data from the database.
+Subsequently, Drizzle employs the following SQL query:
+\begin{minted}[gobble=1]{sql}
+  SELECT * FROM feedbacks
+  LEFT JOIN companies ON feedbacks.company_id = companies.id
+  LEFT JOIN users ON users.company_id = companies.id
+  WHERE users.company_id = $1;
+\end{minted}
+PostgreSQL will yield either an array of rows or \ts{undefined}.
+This data is then casted into an array consisting of \ts{Company} objects or stays \ts{undefined} and send to the website by Drizzle.
+
+Lastly renders the website the charts and sends the side data with an HTTP 200 code back to the browser, which renders the site and displays the dashboard to the user.
+
+\begin{landscape}
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=\linewidth]{sequence_dashboard.drawio.png}
+		\caption{sequence diagram for accessing the dashboard}
+		\label{fig.sequence_dashboard}
+	\end{figure}
+\end{landscape}
+
 
 \newpage
 \begingroup
