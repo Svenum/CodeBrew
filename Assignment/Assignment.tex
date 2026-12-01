@@ -27,13 +27,31 @@
 \usepackage{fancyhdr}
 \usepackage{setspace}
 \usepackage{minted}
-\setminted{fontsize=\normalsize, baselinestretch=1, bgcolor=codebg}
+\setminted{fontsize=\normalsize, baselinestretch=1, bgcolor=codebg, breaklines}
+\setmintedinline{breaklines=true, breakbytokenanywhere=true}
 \usepackage{hyperref}
-\usepackage{citation-style-language}
 \usepackage{xltabular}
 \usepackage{booktabs}
-\cslsetup{style = ieee-wrexham_v7}
+\usepackage{csquotes}
+\usepackage{pdflscape}
+
+\usepackage[style=ieee]{biblatex}
+\usepackage{xurl}
 \addbibresource{references.bib}
+\setlength{\bibhang}{0pt}
+\defbibenvironment{bibliography}
+  {\list
+     {}
+     {\setlength{\leftmargin}{\bibhang}%
+      \setlength{\itemindent}{-\leftmargin}%
+      \setlength{\itemsep}{\bibitemsep}%
+      \setlength{\parsep}{\bibparsep}}}
+  {\endlist}
+  {\item
+   \printtext[labelnumberwidth]{%
+     \printfield{labelprefix}%
+      \printfield{labelnumber}}%
+   \addspace}
 
 % ---------- Custom commands -------------
 \makeatletter
@@ -50,7 +68,8 @@
 }
 \makeatother
 
-\newcommand{\ts}[1]{\mintinline{typescript}{#1}}
+\newcommand{\sql}{\mintinline{sql}}
+\newcommand{\ts}{\mintinline{ts}}
 
 % ---------- Document variables ----------
 \newcommand{\myname}{Christoph Schabik, Sven Ziegler, Maximilian Leidl, Alina Pollich}
@@ -143,8 +162,12 @@ data minimisation in accordance with GDPR, and redemption flags to prevent the m
 
 
 \subsubsection{API}
-Fully functional connection to the database.
-% TODO (#27):add API information
+For now CodeBrew does not plan to provide a public reachable API.
+This is due to security reasons, and they are not required for the MVP.
+All calls from frontend to backend will be done internally.
+
+Future versions of CodeBrew could benefit from public API endpoints, though.
+They could provide a way of automated data analytics for the on-trade companies.
 
 \subsection{Scope}
 This Project aims to create the MVP (Minimum Viable Product) of CodeBrew, which includes the features \textbf{company registration}, \textbf{company login}, \textbf{form creation}, \textbf{display of statistics}, \textbf{customer can fill out the form} and the \textbf{voucher generation}.
@@ -552,6 +575,92 @@ Finally, to issue rewards without requiring full user registration while prevent
 the many-to-many relationship \texttt{receives\_voucher} ($N:M$) links \texttt{Customer} and \texttt{Company}.
 This relationship stores the unique \texttt{voucher\_code} and an \texttt{is\_used} flag, ensuring that each patron can redeem a voucher only once per venue.
 
+\subsection{Sequence diagrams}
+\subsubsection{Login}
+The sequence diagram (refer to \autoref{fig:sequence_login}) illustrates the login flow of a (on-trade) user.
+The involved components are the user, their browser and the CodeBrew website employing Auth.js, Drizzle ORM and PostgreSQL.
+
+Initially has the user to navigate to the CodeBrew login page \code{/login} in the browser.
+The browser then sends a GET request to /login, which should be responded with a HTTP code 200 and the site data.
+The data containing the login page then gets rendered and displayed by the browser to the user.
+
+Now can the user enter their credentials, email and password, into the form.
+As the data gets submitted the browser sends it with a POST request to \code{/login}.
+The website passes this information then to the backend, in this case to Auth.js.
+
+Auth.js passes then the user information to Drizzle utilising the function \linebreak \ts{db.query.users.findFirst({where: eq(users.email, email)})}.
+Subsequently, Drizzle prepares an SQL statement (\sql|SELECT * FROM users WHERE email = $1 LIMIT 1;|) and queries the PostgreSQL database, which yields either a row containing the user information or \sql{NONE} if no user is found.
+
+This result is then casted to either a \ts{User} object or \ts{undefined}.
+
+If a user was found, the user provided password is compared with the store password hash employing the function \ts{bcrypt.compare(password, user.password_hash)}.
+If the password is valid, Auth.js creates a JWT session token and sends it to the website.
+The website, subsequently, forwards this token as cookie to the browser.
+
+The browser then redirects to \code{/[company]/dashboard} and sends an HTTP GET request back to the website.
+The site data will be received as response.
+\code{/[company]/dashboard} will be rendered and displayed by the browser to the user.
+
+If the password is incorrect, Auth.js raises an error and the website sends an HTTP 401 (unauthorised) back to the browser which then displays the error message to the user.
+
+When no user was found utilising the provided email, Auth.js raises an error which gets generalised and forwarded to the browser.
+Lastly displays the browser the error message to the user.
+
+\begin{landscape}
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=\linewidth]{sequence_login.drawio.png}
+		\caption{Sequence diagram for the login flow}
+		\label{fig:sequence_login}
+	\end{figure}
+\end{landscape}
+
+\subsubsection{Accessing the dashboard}
+\autoref{fig.sequence_dashboard} shows the sequence of accessing the dashboard site.
+The user tries to access the site employing their browser.
+The browser sends an HTTP GET request to \code{/[company]/dashboard} which includes a JWT session token.
+The website tries to decode the JWT.
+If the decoding failes or no token is provided it redirects the user to the login page \code{/login}.
+The browser then renders the site and the error message and subsequently displays both to the user.
+
+When the decoding does not fail, the JWT will be sent to the Auth.js middleware which decodes the JWT again and collects the session data from it.
+Therefore, will the function \ts{await auth()} be utilised.
+If the session is not valid or expired, Auth.js will raise an error and the website redirects the user again to the login page.
+
+If the session is valid, Auth.js will check if the user still exists by calling \linebreak \ts{db.query.users.findFirst({where: eq(users.id, session.user.id)})}.
+The ORM translates this call to the SQL query \linebreak \sql{SELECT * FROM users WHERE id = $1;}.
+Subsequently, the database yields either a row or \ts{undefined}.
+The received data will then be transformed into either a \ts{User} object or \ts{undefined}.
+
+If the user is undefined, Auth.js raises an error, the website redirects to the login page and the browser displays the page containing the error message to the user.
+
+If the user does exist, Auth.js will return \ts{true}.
+The website now knows that the session is valid and the user still exists.
+After this, calls the website, the following function which employs Drizzle:
+\begin{minted}[gobble=1]{ts}
+  db.query.companies.getFeedback({where: eq(users.company_id, session.company_id
+\end{minted}
+to get the feedback data from the database.
+Subsequently, Drizzle employs the following SQL query:
+\begin{minted}[gobble=1]{sql}
+  SELECT * FROM feedbacks
+  LEFT JOIN companies ON feedbacks.company_id = companies.id
+  LEFT JOIN users ON users.company_id = companies.id
+  WHERE users.company_id = $1;
+\end{minted}
+PostgreSQL will yield either an array of rows or \ts{undefined}.
+This data is then casted into an array consisting of \ts{Company} objects or stays \ts{undefined} and send to the website by Drizzle.
+
+Lastly renders the website the charts and sends the side data with an HTTP 200 code back to the browser, which renders the site and displays the dashboard to the user.
+
+\begin{landscape}
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=\linewidth]{sequence_dashboard.drawio.png}
+		\caption{sequence diagram for accessing the dashboard}
+		\label{fig.sequence_dashboard}
+	\end{figure}
+\end{landscape}
 
 \newpage
 \begingroup
