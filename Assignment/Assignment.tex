@@ -540,19 +540,16 @@ What each path will be for is described in \autoref{tbl:sitemap}.
 \label{fig:er_diagram}
 \end{figure}
 
-Figure~\ref{fig:er_diagram} illustrates the conceptual Entity-Relationship (ER) diagram of the CodeBrew application,
+\autoref{fig:er_diagram} illustrates the conceptual Entity-Relationship (ER) diagram of the CodeBrew application,
 modelled using the Chen notation \cite{10.1145/320434.320440}.
-To cleanly separate authentication credentials from operational master data, user access and venue profiles are split into two entities:
-a \texttt{BusinessAccount} entity stores the login email address and securely hashed password,
-and is assigned to exactly one \texttt{OnTrade} venue ($1:1$).
-While this one-to-one mapping aligns with the current MVP scope, decoupling the entities facilitates future extensions such as multi-user staff access per venue.
-Each \texttt{OnTrade} entity represents a physical bar or restaurant identified by a unique \texttt{name} and an \texttt{on\_trade\_id} used for routing and QR code generation.
-Every \texttt{OnTrade} company can serve their specific \texttt{Beer} assortment ($N:M$) which is pre-configured by the CodeBrew team.
-When a patron accesses the feedback form via QR code, a \texttt{Feedback} entity is recorded for the respective \texttt{OnTrade} venue ($1:N$) and linked to a \texttt{Customer} entity ($1:N$).
-Because patrons can rate multiple beers within a single submission, the many-to-many relationship \texttt{evaluates} ($N:M$) connects \texttt{Feedback} and \texttt{Beer},
-storing an individual numerical \texttt{rating} (1--5), a repurchase indicator (\texttt{would\_order\_again}), and optional tasting notes (\texttt{beer\_comment}) for each selected variety.
+Each \texttt{Company} entity represents a physical bar or restaurant identified by a unique \texttt{name} and an \texttt{id} used for routing and QR code generation,
+and additionally stores the login \texttt{email} and securely hashed password (\texttt{password\_hash}).
+Every \texttt{Company} can serve their specific \texttt{Beer} assortment ($N:M$) which is pre-configured by the CodeBrew team.
+When a patron accesses the feedback form via QR code, a \texttt{Feedback} entity is recorded for the respective \texttt{Company} ($1:N$) and linked to a \texttt{Customer} entity ($1:N$).
+Because patrons can rate multiple beers within a single form submission, an individual \texttt{Feedback} entity is created for each evaluated \texttt{Beer} ($1:N$),
+storing a numerical \texttt{rating} (1--5), a repurchase indicator (\texttt{would\_order\_again}), and an optional (\texttt{comment}) for the selected variety.
 Finally, to issue rewards without requiring full user registration while preventing multiple redemptions at the same location,
-the many-to-many relationship \texttt{receives\_voucher} ($N:M$) links \texttt{Customer} and \texttt{OnTrade}.
+the many-to-many relationship \texttt{receives\_voucher} ($N:M$) links \texttt{Customer} and \texttt{Company}.
 This relationship stores the unique \texttt{voucher\_code} and an \texttt{is\_used} flag, ensuring that each patron can redeem a voucher only once per venue.
 
 
