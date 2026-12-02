@@ -554,6 +554,27 @@ What each path will be for is described in \autoref{tbl:sitemap}.
 	\label{tbl:sitemap}
 \end{table}
 
+\subsection{Database}
+\subsubsection{Entity-Relationship Diagram}
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=\textwidth]{images/er_diagram.drawio.png}
+	\caption{Entity-Relationship Diagram (Chen Notation)}
+	\label{fig:er_diagram}
+\end{figure}
+
+\autoref{fig:er_diagram} illustrates the conceptual Entity-Relationship (ER) diagram of the CodeBrew application,
+modelled using the Chen notation \cite{10.1145/320434.320440}.
+Each \texttt{Company} entity represents a physical bar or restaurant identified by a unique \texttt{name} and an \texttt{id} used for routing and QR code generation,
+and additionally stores the login \texttt{email} and securely hashed password (\texttt{password\_hash}).
+Every \texttt{Company} can serve their specific \texttt{Beer} assortment ($N:M$).
+When a patron accesses the feedback form via QR code, a \texttt{Feedback} entity is recorded for the respective \texttt{Company} ($1:N$) and linked to a \texttt{Customer} entity ($1:N$).
+Because patrons can rate multiple beers within a single form submission, an individual \texttt{Feedback} entity is created for each evaluated \texttt{Beer} ($1:N$),
+storing a numerical \texttt{rating} (1--5), a repurchase indicator (\texttt{would\_order\_again}), and an optional (\texttt{comment}) for the selected variety.
+Finally, to issue rewards without requiring full user registration while preventing multiple redemptions at the same location,
+the many-to-many relationship \texttt{receives\_voucher} ($N:M$) links \texttt{Customer} and \texttt{Company}.
+This relationship stores the unique \texttt{voucher\_code}, a \texttt{created\_at} timestep and an \texttt{is\_used} flag, ensuring that each patron can redeem a voucher only once per venue.
+
 \subsection{Sequence diagrams}
 \subsubsection{Login}
 The sequence diagram (refer to \autoref{fig:sequence_login}) illustrates the login flow of a (on-trade) user.
