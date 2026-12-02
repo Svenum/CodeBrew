@@ -645,9 +645,9 @@ Lastly renders the website the charts and sends the side data with an HTTP 200 c
 
 \section{Risk Assessment}
 \subsection{Initial Risk Register}
-This table maps out the initial risk potential for this project by describing and categorizing the risks, estimating their likelihood (L), impact (I) and severity (S) on the project.
+Table \ref{tbl:risk_register} maps out the initial risk potential for this project by describing and categorizing the risks, estimating their likelihood (L), impact (I) and severity (S) on the project.
 Likelihood and Impact each are rated in a numerical scale from 1 to 9, with 1-3 meaning unlikely to occur for likelihood and minor consequences for impact.
-From 4-6 there is a medium possibility for risk occurence as well as moderate consequences, for 7-9 its very likely occurence and severe impact.
+From 4-6 there is a medium possibility for risk occurrence as well as moderate consequences, for 7-9 it is very likely occurrence and severe impact.
 The severity of each risk is calculated by multiplying likelihood and impact, extending the scale to 1-81.
 It also includes risk owners and possible mitigation strategies.
 
@@ -663,7 +663,7 @@ It also includes risk owners and possible mitigation strategies.
 		\hline
 		R03        & Incorrect form creation and submission leads to corrupted data                       & 3 & 7 & 21 & Backend developer  & Implement server-side input validation                                  \\
 		\hline
-		R04        & Technical errors prevent application access                                          & 2 & 8 & 16 & Development team   & Implement error logging and handling measures                           \\
+		R04        & Technical errors prevent application access                                          & 2 & 8 & 16 & Development Team   & Implement error logging and handling measures                           \\
 		\hline
 		R05        & Loss of company or customer data                                                     & 3 & 7 & 21 & Database engineer  & Implement regular database backups                                      \\
 		\hline
@@ -671,10 +671,14 @@ It also includes risk owners and possible mitigation strategies.
 		\hline
 		R07        & Malicious database access through SQL injection                                      & 4 & 9 & 36 & Backend developer  & Use parameterized queries and perform input validation                  \\
 		\hline
-		R08        & Exploitation of known vulnerabilities within third party libraries                   & 6 & 8 & 48 & Development Team   & Regularly scan dependancies and apply updates                           \\
+		R08        & Exploitation of known vulnerabilities within third party libraries                   & 6 & 8 & 48 & Development Team   & Regularly scan dependencies and apply updates                           \\
+		\hline
+		R09        & Voucher misuse                                                                       & 2 & 5 & 10 & Database engineer  & Implement voucher expiration and use limit functions                    \\
+		\hline
+		R10        & Schedule delays                                                                      & 5 & 6 & 30 & Development Team   & Regularly discuss project progress and update kanbanboard               \\
 		\hline
 	\end{tabularx}
-	\caption{initial risk register}
+	\caption{Initial risk register}
 	\label{tbl:risk_register}
 \end{table}
 
