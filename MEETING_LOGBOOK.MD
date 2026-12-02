@@ -1,6 +1,6 @@
 # MEETINGS LOGBOOK
 
-## 02.12.26 (12:00–)
+## 02.12.26 (12:00–13:00)
 
 **Minutes taker:** Alina
 
