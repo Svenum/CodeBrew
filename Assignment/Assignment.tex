@@ -573,7 +573,7 @@ Because patrons can rate multiple beers within a single form submission, an indi
 storing a numerical \texttt{rating} (1--5), a repurchase indicator (\texttt{would\_order\_again}), and an optional (\texttt{comment}) for the selected variety.
 Finally, to issue rewards without requiring full user registration while preventing multiple redemptions at the same location,
 the many-to-many relationship \texttt{receives\_voucher} ($N:M$) links \texttt{Customer} and \texttt{Company}.
-This relationship stores the unique \texttt{voucher\_code}, a \texttt{created\_at} timestep and an \texttt{is\_used} flag, ensuring that each patron can redeem a voucher only once per venue.
+This relationship stores the unique \texttt{voucher\_code}, a \texttt{created\_at} timestamp and an \texttt{is\_used} flag, ensuring that each patron can redeem a voucher only once per venue.
 
 \subsection{Sequence diagrams}
 \subsubsection{Login}
