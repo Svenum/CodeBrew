@@ -567,12 +567,12 @@ Now can the user enter their credentials, email and password, into the form.
 As the data gets submitted the browser sends it with a POST request to \code{/login}.
 The website passes this information then to the backend, in this case to Auth.js.
 
-Auth.js passes then the user information to Drizzle utilising the function \linebreak \ts{db.query.users.findFirst({where: eq(users.email, email)})}.
-Subsequently, Drizzle prepares an SQL statement (\sql|SELECT * FROM users WHERE email = $1 LIMIT 1;|) and queries the PostgreSQL database, which yields either a row containing the user information or \sql{NONE} if no user is found.
+Auth.js passes then the user information to Drizzle utilising the function \linebreak \ts{db.query.company.findFirst({where: eq(company.email, email)})}.
+Subsequently, Drizzle prepares an SQL statement (\sql|SELECT * FROM company WHERE email = $1 LIMIT 1;|) and queries the PostgreSQL database, which yields either a row containing the company information or \sql{undefined} if no company is found.
 
 This result is then casted to either a \ts{User} object or \ts{undefined}.
 
-If a user was found, the user provided password is compared with the store password hash employing the function \ts{bcrypt.compare(password, user.password_hash)}.
+If a company was found, the user provided password is compared with the store password hash employing the function \ts{bcrypt.compare(password, company.password_hash)}.
 If the password is valid, Auth.js creates a JWT session token and sends it to the website.
 The website, subsequently, forwards this token as cookie to the browser.
 
@@ -582,7 +582,7 @@ The site data will be received as response.
 
 If the password is incorrect, Auth.js raises an error and the website sends an HTTP 401 (unauthorised) back to the browser which then displays the error message to the user.
 
-When no user was found utilising the provided email, Auth.js raises an error which gets generalised and forwarded to the browser.
+When no company was found utilising the provided email, Auth.js raises an error which gets generalised and forwarded to the browser.
 Lastly displays the browser the error message to the user.
 
 \begin{landscape}
@@ -606,26 +606,25 @@ When the decoding does not fail, the JWT will be sent to the Auth.js middleware 
 Therefore, will the function \ts{await auth()} be utilised.
 If the session is not valid or expired, Auth.js will raise an error and the website redirects the user again to the login page.
 
-If the session is valid, Auth.js will check if the user still exists by calling \linebreak \ts{db.query.users.findFirst({where: eq(users.id, session.user.id)})}.
-The ORM translates this call to the SQL query \linebreak \sql{SELECT * FROM users WHERE id = $1;}.
+If the session is valid, Auth.js will check if the company still exists by calling \linebreak \ts{db.query.company.findFirst({where: eq(company.id, session.company.id)})}.
+The ORM translates this call to the SQL query \linebreak \sql{SELECT * FROM company WHERE id = $1;}.
 Subsequently, the database yields either a row or \ts{undefined}.
 The received data will then be transformed into either a \ts{User} object or \ts{undefined}.
 
-If the user is undefined, Auth.js raises an error, the website redirects to the login page and the browser displays the page containing the error message to the user.
+If the company is undefined, Auth.js raises an error, the website redirects to the login page and the browser displays the page containing the error message to the user.
 
-If the user does exist, Auth.js will return \ts{true}.
-The website now knows that the session is valid and the user still exists.
+If the company does exist, Auth.js will return \ts{true}.
+The website now knows that the session is valid and the company still exists.
 After this, calls the website, the following function which employs Drizzle:
 \begin{minted}[gobble=1]{ts}
-  db.query.companies.getFeedback({where: eq(users.company_id, session.company_id
+  db.query.company.getFeedback({where: eq(company.id, session.company.id
 \end{minted}
 to get the feedback data from the database.
 Subsequently, Drizzle employs the following SQL query:
 \begin{minted}[gobble=1]{sql}
-  SELECT * FROM feedbacks
-  LEFT JOIN companies ON feedbacks.company_id = companies.id
-  LEFT JOIN users ON users.company_id = companies.id
-  WHERE users.company_id = $1;
+  SELECT * FROM feedback
+  LEFT JOIN company ON feedback.company_id = company.id
+  WHERE company.id = $1;
 \end{minted}
 PostgreSQL will yield either an array of rows or \ts{undefined}.
 This data is then casted into an array consisting of \ts{Company} objects or stays \ts{undefined} and send to the website by Drizzle.
