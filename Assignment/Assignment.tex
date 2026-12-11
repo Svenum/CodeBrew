@@ -152,7 +152,7 @@ The beers will be chosen over a dropdown menu containing the seller's beers.
 The form will also request the guest's e-mail address for tracking of vouchers.
 The data will be stored in a fitting database accordingly.
 
-\subsection{Database}
+\subsubsection{Database}
 To ensure reliable data storage and high data integrity, CodeBrew employs a relational database management system based on PostgreSQL.
 The database is structured to ensure that data for On-Trade Companies, their assigned beer assortment, submitted customer feedback,
 and generated vouchers are stored clearly. In accordance with the defined MVP constraints,
@@ -444,6 +444,46 @@ The following Table \ref{tab:stakeholder_requirements} lists the corresponding r
 	The database must be proactively structured so that aggregated exports regarding the popularity of various types can be generated in the future. \\
 \end{xltabular}
 
+\section{Risk Assessment}
+\subsection{Initial Risk Register}
+Table \ref{tbl:risk_register} maps out the initial risk potential for this project by describing and categorizing the risks, estimating their likelihood (L), impact (I) and severity (S) on the project.
+Likelihood and Impact each are rated in a numerical scale from 1 to 9, with 1-3 meaning unlikely to occur for likelihood and minor consequences for impact.
+From 4-6 there is a medium possibility for risk occurrence as well as moderate consequences, for 7-9 it is very likely occurrence and severe impact.
+The severity of each risk is calculated by multiplying likelihood and impact, extending the scale to 1-81.
+It also includes risk owners and possible mitigation strategies.
+
+\begin{table}[H]
+	\centering
+	\begin{tabularx}{0.9\textwidth}{|c|X|c|c|c|p{2cm}|p{3cm}|}
+		\hline
+		\thead{ID} & \thead{Risk                                                                                                                                                                                      \\Description} & \thead{L}  & \thead{I}    & \thead{S}  & \thead{Risk\\owners} & \thead{Risk\\Response}\\
+		\hline
+		R01        & Unauthorized access to developer accounts                                            & 5 & 9 & 45 & Backend developer  & Implement secure authentication                                         \\
+		\hline
+		R02        & Unauthorized access to another company's data                                        & 5 & 8 & 40 & Backend developer  & Implement access control and ownership checks                           \\
+		\hline
+		R03        & Incorrect form creation and submission leads to corrupted data                       & 3 & 7 & 21 & Backend developer  & Implement server-side input validation                                  \\
+		\hline
+		R04        & Technical errors prevent application access                                          & 2 & 8 & 16 & Development Team   & Implement error logging and handling measures                           \\
+		\hline
+		R05        & Loss of company or customer data                                                     & 3 & 7 & 21 & Database engineer  & Implement regular database backups                                      \\
+		\hline
+		R06        & Cross-Site-Scripting (XSS): malicious scripts inserted into forms affect other users & 5 & 7 & 35 & Frontend developer & Implement input validation, output encoding and Content Security Policy \\
+		\hline
+		R07        & Malicious database access through SQL injection                                      & 4 & 9 & 36 & Backend developer  & Use parameterized queries and perform input validation                  \\
+		\hline
+		R08        & Exploitation of known vulnerabilities within third party libraries                   & 6 & 8 & 48 & Development Team   & Regularly scan dependencies and apply updates                           \\
+		\hline
+		R09        & Voucher misuse                                                                       & 2 & 5 & 10 & Database engineer  & Implement voucher expiration and use limit functions                    \\
+		\hline
+		R10        & Schedule delays                                                                      & 5 & 6 & 30 & Development Team   & Regularly discuss project progress and update kanbanboard               \\
+		\hline
+	\end{tabularx}
+	\caption{Initial risk register}
+	\label{tbl:risk_register}
+\end{table}
+
+\newpage
 \section{Communication}
 
 \subsection{Meetings}
@@ -570,117 +610,99 @@ The website passes this information then to the backend, in this case to Auth.js
 Auth.js passes then the user information to Drizzle utilising the function \linebreak \ts{db.query.company.findFirst({where: eq(company.email, email)})}.
 Subsequently, Drizzle prepares an SQL statement (\sql|SELECT * FROM company WHERE email = $1 LIMIT 1;|) and queries the PostgreSQL database, which yields either a row containing the company information or \sql{undefined} if no company is found.
 
-This result is then casted to either a \ts{User} object or \ts{undefined}.
+	This result is then casted to either a \ts{User} object or \ts{undefined}.
 
-If a company was found, the user provided password is compared with the store password hash employing the function \ts{bcrypt.compare(password, company.password_hash)}.
-If the password is valid, Auth.js creates a JWT session token and sends it to the website.
-The website, subsequently, forwards this token as cookie to the browser.
+	If a company was found, the user provided password is compared with the store password hash employing the function \ts{bcrypt.compare(password, company.password_hash)}.
+	If the password is valid, Auth.js creates a JWT session token and sends it to the website.
+	The website, subsequently, forwards this token as cookie to the browser.
 
-The browser then redirects to \code{/[company]/dashboard} and sends an HTTP GET request back to the website.
-The site data will be received as response.
-\code{/[company]/dashboard} will be rendered and displayed by the browser to the user.
+	The browser then redirects to \code{/[company]/dashboard} and sends an HTTP GET request back to the website.
+	The site data will be received as response.
+	\code{/[company]/dashboard} will be rendered and displayed by the browser to the user.
 
-If the password is incorrect, Auth.js raises an error and the website sends an HTTP 401 (unauthorised) back to the browser which then displays the error message to the user.
+	If the password is incorrect, Auth.js raises an error and the website sends an HTTP 401 (unauthorised) back to the browser which then displays the error message to the user.
 
-When no company was found utilising the provided email, Auth.js raises an error which gets generalised and forwarded to the browser.
-Lastly displays the browser the error message to the user.
+	When no company was found utilising the provided email, Auth.js raises an error which gets generalised and forwarded to the browser.
+	Lastly displays the browser the error message to the user.
 
-\begin{landscape}
-	\begin{figure}[H]
-		\centering
-		\includegraphics[width=\linewidth]{sequence_login.drawio.png}
-		\caption{Sequence diagram for the login flow}
-		\label{fig:sequence_login}
-	\end{figure}
-\end{landscape}
+	\begin{landscape}
+		\begin{figure}[H]
+			\centering
+			\includegraphics[width=\linewidth]{sequence_login.drawio.png}
+			\caption{Sequence diagram for the login flow}
+			\label{fig:sequence_login}
+		\end{figure}
+	\end{landscape}
 
-\subsubsection{Accessing the dashboard}
-\autoref{fig.sequence_dashboard} shows the sequence of accessing the dashboard site.
-The user tries to access the site employing their browser.
-The browser sends an HTTP GET request to \code{/[company]/dashboard} which includes a JWT session token.
-The website tries to decode the JWT.
-If the decoding failes or no token is provided it redirects the user to the login page \code{/login}.
-The browser then renders the site and the error message and subsequently displays both to the user.
+	\subsubsection{Accessing the dashboard}
+	\autoref{fig.sequence_dashboard} shows the sequence of accessing the dashboard site.
+	The user tries to access the site employing their browser.
+	The browser sends an HTTP GET request to \code{/[company]/dashboard} which includes a JWT session token.
+	The website tries to decode the JWT.
+	If the decoding failes or no token is provided it redirects the user to the login page \code{/login}.
+	The browser then renders the site and the error message and subsequently displays both to the user.
 
-When the decoding does not fail, the JWT will be sent to the Auth.js middleware which decodes the JWT again and collects the session data from it.
-Therefore, will the function \ts{await auth()} be utilised.
-If the session is not valid or expired, Auth.js will raise an error and the website redirects the user again to the login page.
+	When the decoding does not fail, the JWT will be sent to the Auth.js middleware which decodes the JWT again and collects the session data from it.
+	Therefore, will the function \ts{await auth()} be utilised.
+	If the session is not valid or expired, Auth.js will raise an error and the website redirects the user again to the login page.
 
-If the session is valid, Auth.js will check if the company still exists by calling \linebreak \ts{db.query.company.findFirst({where: eq(company.id, session.company.id)})}.
-The ORM translates this call to the SQL query \linebreak \sql{SELECT * FROM company WHERE id = $1;}.
-Subsequently, the database yields either a row or \ts{undefined}.
-The received data will then be transformed into either a \ts{User} object or \ts{undefined}.
+	If the session is valid, Auth.js will check if the company still exists by calling \linebreak \ts{db.query.company.findFirst({where: eq(company.id, session.company.id)})}.
+	The ORM translates this call to the SQL query \linebreak \sql{SELECT * FROM company WHERE id = $1;}.
+	Subsequently, the database yields either a row or \ts{undefined}.
+	The received data will then be transformed into either a \ts{User} object or \ts{undefined}.
 
-If the company is undefined, Auth.js raises an error, the website redirects to the login page and the browser displays the page containing the error message to the user.
+	If the company is undefined, Auth.js raises an error, the website redirects to the login page and the browser displays the page containing the error message to the user.
 
-If the company does exist, Auth.js will return \ts{true}.
-The website now knows that the session is valid and the company still exists.
-After this, calls the website, the following function which employs Drizzle:
-\begin{minted}[gobble=1]{ts}
+	If the company does exist, Auth.js will return \ts{true}.
+	The website now knows that the session is valid and the company still exists.
+	After this, calls the website, the following function which employs Drizzle:
+	\begin{minted}[gobble=1]{ts}
   db.query.company.getFeedback({where: eq(company.id, session.company.id
 \end{minted}
-to get the feedback data from the database.
-Subsequently, Drizzle employs the following SQL query:
-\begin{minted}[gobble=1]{sql}
+	to get the feedback data from the database.
+	Subsequently, Drizzle employs the following SQL query:
+	\begin{minted}[gobble=1]{sql}
   SELECT * FROM feedback
   LEFT JOIN company ON feedback.company_id = company.id
   WHERE company.id = $1;
 \end{minted}
-PostgreSQL will yield either an array of rows or \ts{undefined}.
-This data is then casted into an array consisting of \ts{Company} objects or stays \ts{undefined} and send to the website by Drizzle.
+	PostgreSQL will yield either an array of rows or \ts{undefined}.
+	This data is then casted into an array consisting of \ts{Company} objects or stays \ts{undefined} and send to the website by Drizzle.
 
-Lastly renders the website the charts and sends the side data with an HTTP 200 code back to the browser, which renders the site and displays the dashboard to the user.
+	Lastly renders the website the charts and sends the side data with an HTTP 200 code back to the browser, which renders the site and displays the dashboard to the user.
 
-\begin{landscape}
-	\begin{figure}[H]
+	\begin{landscape}
+		\begin{figure}[H]
+			\centering
+			\includegraphics[width=\linewidth]{sequence_dashboard.drawio.png}
+			\caption{sequence diagram for accessing the dashboard}
+			\label{fig.sequence_dashboard}
+		\end{figure}
+	\end{landscape}
+
+	\subsection{Database}
+	\subsubsection{Entity-Relationship Diagram}
+	\begin{figure}[htbp]
 		\centering
-		\includegraphics[width=\linewidth]{sequence_dashboard.drawio.png}
-		\caption{sequence diagram for accessing the dashboard}
-		\label{fig.sequence_dashboard}
+		\includegraphics[width=\textwidth]{images/er_diagram.drawio.png}
+		\caption{Entity-Relationship Diagram (Chen Notation)}
+		\label{fig:er_diagram}
 	\end{figure}
-\end{landscape}
+
+	\autoref{fig:er_diagram} illustrates the conceptual Entity-Relationship (ER) diagram of the CodeBrew application,
+	modelled using the Chen notation \cite{10.1145/320434.320440}.
+	Each \texttt{Company} entity represents a physical bar or restaurant identified by a unique \texttt{name} and an \texttt{id} used for routing and QR code generation,
+	and additionally stores the login \texttt{email} and securely hashed password (\texttt{password\_hash}).
+	Every \texttt{Company} can serve their specific \texttt{Beer} assortment ($N:M$) which is pre-configured by the CodeBrew team.
+	When a patron accesses the feedback form via QR code, a \texttt{Feedback} entity is recorded for the respective \texttt{Company} ($1:N$) and linked to a \texttt{Customer} entity ($1:N$).
+Because patrons can rate multiple beers within a single form submission, an individual \texttt{Feedback} entity is created for each evaluated \texttt{Beer} ($1:N$),
+storing a numerical \texttt{rating} (1--5), a repurchase indicator (\texttt{would\_order\_again}), and an optional (\texttt{comment}) for the selected variety.
+Finally, to issue rewards without requiring full user registration while preventing multiple redemptions at the same location,
+the many-to-many relationship \texttt{receives\_voucher} ($N:M$) links \texttt{Customer} and \texttt{Company}.
+This relationship stores the unique \texttt{voucher\_code} and an \texttt{is\_used} flag, ensuring that each patron can redeem a voucher only once per venue.
 
 
 \newpage
-
-\section{Risk Assessment}
-\subsection{Initial Risk Register}
-Table \ref{tbl:risk_register} maps out the initial risk potential for this project by describing and categorizing the risks, estimating their likelihood (L), impact (I) and severity (S) on the project.
-Likelihood and Impact each are rated in a numerical scale from 1 to 9, with 1-3 meaning unlikely to occur for likelihood and minor consequences for impact.
-From 4-6 there is a medium possibility for risk occurrence as well as moderate consequences, for 7-9 it is very likely occurrence and severe impact.
-The severity of each risk is calculated by multiplying likelihood and impact, extending the scale to 1-81.
-It also includes risk owners and possible mitigation strategies.
-
-\begin{table}[H]
-	\centering
-	\begin{tabularx}{0.9\textwidth}{|c|X|c|c|c|p{2cm}|p{3cm}|}
-		\hline
-		\thead{ID} & \thead{Risk                                                                                                                                                                                      \\Description} & \thead{L}  & \thead{I}    & \thead{S}  & \thead{Risk\\owners} & \thead{Risk\\Response}\\
-		\hline
-		R01        & Unauthorized access to developer accounts                                            & 5 & 9 & 45 & Backend developer  & Implement secure authentication                                         \\
-		\hline
-		R02        & Unauthorized access to another company's data                                        & 5 & 8 & 40 & Backend developer  & Implement access control and ownership checks                           \\
-		\hline
-		R03        & Incorrect form creation and submission leads to corrupted data                       & 3 & 7 & 21 & Backend developer  & Implement server-side input validation                                  \\
-		\hline
-		R04        & Technical errors prevent application access                                          & 2 & 8 & 16 & Development Team   & Implement error logging and handling measures                           \\
-		\hline
-		R05        & Loss of company or customer data                                                     & 3 & 7 & 21 & Database engineer  & Implement regular database backups                                      \\
-		\hline
-		R06        & Cross-Site-Scripting (XSS): malicious scripts inserted into forms affect other users & 5 & 7 & 35 & Frontend developer & Implement input validation, output encoding and Content Security Policy \\
-		\hline
-		R07        & Malicious database access through SQL injection                                      & 4 & 9 & 36 & Backend developer  & Use parameterized queries and perform input validation                  \\
-		\hline
-		R08        & Exploitation of known vulnerabilities within third party libraries                   & 6 & 8 & 48 & Development Team   & Regularly scan dependencies and apply updates                           \\
-		\hline
-		R09        & Voucher misuse                                                                       & 2 & 5 & 10 & Database engineer  & Implement voucher expiration and use limit functions                    \\
-		\hline
-		R10        & Schedule delays                                                                      & 5 & 6 & 30 & Development Team   & Regularly discuss project progress and update kanbanboard               \\
-		\hline
-	\end{tabularx}
-	\caption{Initial risk register}
-	\label{tbl:risk_register}
-\end{table}
 
 \begingroup
 \setstretch{1.0}
