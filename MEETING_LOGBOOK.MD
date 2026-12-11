@@ -1,5 +1,23 @@
 # MEETINGS LOGBOOK
 
+## 02.12.26 (12:00–)
+
+**Minutes taker:** Alina
+
+**Attendees:** Alina, Sven, Max, Christoph
+
+### Overall changes
+- on trade owners can add beers while login 
+- the on trade employee has to check off the use of the voucher on the smartphone of the customer
+
+### To Do:
+- delete beer type from table concept (ER)
+- add why owners can not delete the beers themselves
+  - create Kanban for it
+- Max: has to delete that only CodeBrew can add beers for the company
+- Alina: design pop up for voucher
+    - create Kanban for it
+
 ## 16.11.26 (14:00–16:45)
 
 **Minutes taker:** Alina
@@ -25,7 +43,7 @@
 #### Agreed On
 - Agile working method
 - British English spelling
-- 
+
 
 #### To-Do
 - Create requirement tasks on the Kanban board

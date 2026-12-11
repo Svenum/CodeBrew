@@ -630,12 +630,12 @@ Now can the user enter their credentials, email and password, into the form.
 As the data gets submitted the browser sends it with a POST request to \code{/login}.
 The website passes this information then to the backend, in this case to Auth.js.
 
-Auth.js passes then the user information to Drizzle utilising the function \linebreak \ts{db.query.users.findFirst({where: eq(users.email, email)})}.
-Subsequently, Drizzle prepares an SQL statement (\sql|SELECT * FROM users WHERE email = $1 LIMIT 1;|) and queries the PostgreSQL database, which yields either a row containing the user information or \sql{NONE} if no user is found.
+Auth.js passes then the user information to Drizzle utilising the function \linebreak \ts{db.query.company.findFirst({where: eq(company.email, email)})}.
+Subsequently, Drizzle prepares an SQL statement (\sql|SELECT * FROM company WHERE email = $1 LIMIT 1;|) and queries the PostgreSQL database, which yields either a row containing the company information or \sql{undefined} if no company is found.
 
 This result is then casted to either a \ts{User} object or \ts{undefined}.
 
-If a user was found, the user provided password is compared with the store password hash employing the function \ts{bcrypt.compare(password, user.password_hash)}.
+If a company was found, the user provided password is compared with the store password hash employing the function \ts{bcrypt.compare(password, company.password_hash)}.
 If the password is valid, Auth.js creates a JWT session token and sends it to the website.
 The website, subsequently, forwards this token as cookie to the browser.
 
@@ -645,7 +645,7 @@ The site data will be received as response.
 
 If the password is incorrect, Auth.js raises an error and the website sends an HTTP 401 (unauthorised) back to the browser which then displays the error message to the user.
 
-When no user was found utilising the provided email, Auth.js raises an error which gets generalised and forwarded to the browser.
+When no company was found utilising the provided email, Auth.js raises an error which gets generalised and forwarded to the browser.
 Lastly displays the browser the error message to the user.
 
 \begin{landscape}
@@ -669,26 +669,25 @@ When the decoding does not fail, the JWT will be sent to the Auth.js middleware 
 Therefore, will the function \ts{await auth()} be utilised.
 If the session is not valid or expired, Auth.js will raise an error and the website redirects the user again to the login page.
 
-If the session is valid, Auth.js will check if the user still exists by calling \linebreak \ts{db.query.users.findFirst({where: eq(users.id, session.user.id)})}.
-The ORM translates this call to the SQL query \linebreak \sql{SELECT * FROM users WHERE id = $1;}.
+If the session is valid, Auth.js will check if the company still exists by calling \linebreak \ts{db.query.company.findFirst({where: eq(company.id, session.company.id)})}.
+The ORM translates this call to the SQL query \linebreak \sql{SELECT * FROM company WHERE id = $1;}.
 Subsequently, the database yields either a row or \ts{undefined}.
 The received data will then be transformed into either a \ts{User} object or \ts{undefined}.
 
-If the user is undefined, Auth.js raises an error, the website redirects to the login page and the browser displays the page containing the error message to the user.
+If the company is undefined, Auth.js raises an error, the website redirects to the login page and the browser displays the page containing the error message to the user.
 
-If the user does exist, Auth.js will return \ts{true}.
-The website now knows that the session is valid and the user still exists.
+If the company does exist, Auth.js will return \ts{true}.
+The website now knows that the session is valid and the company still exists.
 After this, calls the website, the following function which employs Drizzle:
 \begin{minted}[gobble=1]{ts}
-  db.query.companies.getFeedback({where: eq(users.company_id, session.company_id
+  db.query.company.getFeedback({where: eq(company.id, session.company.id
 \end{minted}
 to get the feedback data from the database.
 Subsequently, Drizzle employs the following SQL query:
 \begin{minted}[gobble=1]{sql}
-  SELECT * FROM feedbacks
-  LEFT JOIN companies ON feedbacks.company_id = companies.id
-  LEFT JOIN users ON users.company_id = companies.id
-  WHERE users.company_id = $1;
+  SELECT * FROM feedback
+  LEFT JOIN company ON feedback.company_id = company.id
+  WHERE company.id = $1;
 \end{minted}
 PostgreSQL will yield either an array of rows or \ts{undefined}.
 This data is then casted into an array consisting of \ts{Company} objects or stays \ts{undefined} and send to the website by Drizzle.
@@ -705,6 +704,46 @@ Lastly renders the website the charts and sends the side data with an HTTP 200 c
 \end{landscape}
 
 \newpage
+
+\section{Risk Assessment}
+\subsection{Initial Risk Register}
+Table \ref{tbl:risk_register} maps out the initial risk potential for this project by describing and categorizing the risks, estimating their likelihood (L), impact (I) and severity (S) on the project.
+Likelihood and Impact each are rated in a numerical scale from 1 to 9, with 1-3 meaning unlikely to occur for likelihood and minor consequences for impact.
+From 4-6 there is a medium possibility for risk occurrence as well as moderate consequences, for 7-9 it is very likely occurrence and severe impact.
+The severity of each risk is calculated by multiplying likelihood and impact, extending the scale to 1-81.
+It also includes risk owners and possible mitigation strategies.
+
+\begin{table}[H]
+	\centering
+	\begin{tabularx}{0.9\textwidth}{|c|X|c|c|c|p{2cm}|p{3cm}|}
+		\hline
+		\thead{ID} & \thead{Risk                                                                                                                                                                                      \\Description} & \thead{L}  & \thead{I}    & \thead{S}  & \thead{Risk\\owners} & \thead{Risk\\Response}\\
+		\hline
+		R01        & Unauthorized access to developer accounts                                            & 5 & 9 & 45 & Backend developer  & Implement secure authentication                                         \\
+		\hline
+		R02        & Unauthorized access to another company's data                                        & 5 & 8 & 40 & Backend developer  & Implement access control and ownership checks                           \\
+		\hline
+		R03        & Incorrect form creation and submission leads to corrupted data                       & 3 & 7 & 21 & Backend developer  & Implement server-side input validation                                  \\
+		\hline
+		R04        & Technical errors prevent application access                                          & 2 & 8 & 16 & Development Team   & Implement error logging and handling measures                           \\
+		\hline
+		R05        & Loss of company or customer data                                                     & 3 & 7 & 21 & Database engineer  & Implement regular database backups                                      \\
+		\hline
+		R06        & Cross-Site-Scripting (XSS): malicious scripts inserted into forms affect other users & 5 & 7 & 35 & Frontend developer & Implement input validation, output encoding and Content Security Policy \\
+		\hline
+		R07        & Malicious database access through SQL injection                                      & 4 & 9 & 36 & Backend developer  & Use parameterized queries and perform input validation                  \\
+		\hline
+		R08        & Exploitation of known vulnerabilities within third party libraries                   & 6 & 8 & 48 & Development Team   & Regularly scan dependencies and apply updates                           \\
+		\hline
+		R09        & Voucher misuse                                                                       & 2 & 5 & 10 & Database engineer  & Implement voucher expiration and use limit functions                    \\
+		\hline
+		R10        & Schedule delays                                                                      & 5 & 6 & 30 & Development Team   & Regularly discuss project progress and update kanbanboard               \\
+		\hline
+	\end{tabularx}
+	\caption{Initial risk register}
+	\label{tbl:risk_register}
+\end{table}
+
 \begingroup
 \setstretch{1.0}
 \hbadness=9999
