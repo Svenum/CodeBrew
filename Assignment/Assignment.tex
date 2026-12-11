@@ -594,6 +594,69 @@ What each path will be for is described in \autoref{tbl:sitemap}.
 	\label{tbl:sitemap}
 \end{table}
 
+\subsection{Database}
+\subsubsection{Entity-Relationship Diagram}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{images/er_diagram.drawio.png}
+\caption{Entity-Relationship Diagram (Chen Notation)}
+\label{fig:er_diagram}
+\end{figure}
+
+\autoref{fig:er_diagram} illustrates the conceptual Entity-Relationship (ER) diagram of the CodeBrew application,
+modelled using the Chen notation \cite{10.1145/320434.320440}.
+Each \texttt{Company} entity represents a physical bar or restaurant identified by a unique \texttt{name} and an \texttt{id} used for routing and QR code generation,
+and additionally stores the login \texttt{email} and securely hashed password (\texttt{password\_hash}).
+Every \texttt{Company} can serve their specific \texttt{Beer} assortment ($N:M$).
+When a patron accesses the feedback form via QR code, a \texttt{Feedback} entity is recorded for the respective \texttt{Company} ($1:N$) and linked to a \texttt{Customer} entity ($1:N$).
+Because patrons can rate multiple beers within a single form submission, an individual \texttt{Feedback} entity is created for each evaluated \texttt{Beer} ($1:N$),
+storing a numerical \texttt{rating} (1--5), a repurchase indicator (\texttt{would\_order\_again}), and an optional (\texttt{comment}) for the selected variety.
+Finally, to issue rewards without requiring full user registration while preventing multiple redemptions at the same location,
+the many-to-many relationship \texttt{receives\_voucher} ($N:M$) links \texttt{Customer} and \texttt{Company}.
+This relationship stores the unique \texttt{voucher\_code}, a \texttt{created\_at} timestamp and an \texttt{is\_used} flag, ensuring that each patron can redeem a voucher only once per venue.
+
+\subsubsection{Relational Database Schema}
+
+To translate the conceptual ER model into a relational structure, 
+the logical database schema is formalised in standard relation schema notation based on Codd's relational model~\cite{codd1970}.
+To maintain a consistent one-to-one mapping with the conceptual entities and foreign key prefixes, all relations follow a singular \texttt{snake\_case} naming convention.
+With primary keys \underline{underlined} and foreign keys \textit{italicised}, the resulting relations are defined as follows:
+
+\begin{itemize}
+	\item \texttt{company(\underline{id}, name, email, password\_hash)}
+	\item \texttt{customer(\underline{id}, email)}
+	\item \texttt{beer(\underline{id}, name)}
+	\item \texttt{company\_beer(\underline{\textit{company\_id}}, \underline{\textit{beer\_id}})}
+	\item \texttt{voucher(\underline{\textit{company\_id}}, \underline{\textit{customer\_id}}, voucher\_code, is\_used, created\_at)}
+	\item \texttt{feedback(\underline{id}, \textit{company\_id}, \textit{customer\_id}, \textit{beer\_id}, rating, would\_order\_again, comment, created\_at)}
+\end{itemize}
+
+Building upon this formal specification, \autoref{fig:relational_schema} illustrates the physical relational schema in Crow's Foot notation~\cite{martin1990ie}, 
+enriched with concrete PostgreSQL data types and integrity constraints.
+Each core entity, \texttt{company}, \texttt{customer}, \texttt{beer}, and \texttt{feedback}, 
+uses a universally unique identifier (\texttt{id} of type \texttt{UUIDv7}) as its surrogate primary key.
+Database-level \texttt{UNIQUE} constraints enforce data distinctiveness on \texttt{company.email}, \texttt{customer.email}, and \texttt{voucher.voucher\_code}, 
+whereas \texttt{company.name} is intentionally kept non-unique to accommodate venues sharing identical names.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{images/relational_schema.drawio.png}
+\caption{Relational Database Schema}
+\label{fig:relational_schema}
+\end{figure}
+
+In accordance with relational normalisation rules, the three $1:N$ relationships connected to \texttt{feedback} are resolved by embedding \texttt{company\_id}, 
+\texttt{customer\_id}, and \texttt{beer\_id} as mandatory foreign keys within \texttt{feedback}.
+Because \texttt{feedback} retains its own independent primary key rather than inheriting its identity from the parent tables, 
+these associations are modelled as non-identifying relationships (dashed lines).
+Conversely, the two conceptual $N:M$ relationships are decomposed into associative tables connected via identifying relationships (solid lines):
+\texttt{company\_beer} links venues to their beer assortment via a composite primary key (\texttt{company\_id}, \texttt{beer\_id}), 
+whereas \texttt{voucher} combines a composite primary key (\texttt{company\_id}, \texttt{customer\_id}) with a unique \texttt{voucher\_code}, 
+a \texttt{created\_at} timestamp and an \texttt{is\_used} flag.
+Enforcing composite primary keys on both junction tables implicitly guarantees \texttt{NOT NULL} on the key columns, prevents duplicate beer assignments, 
+and ensures at the schema level that each patron can receive at most one voucher per venue.
+
+
 \subsection{Sequence diagrams}
 \subsubsection{Login}
 The sequence diagram (refer to \autoref{fig:sequence_login}) illustrates the login flow of a (on-trade) user.
@@ -700,7 +763,6 @@ storing a numerical \texttt{rating} (1--5), a repurchase indicator (\texttt{woul
 Finally, to issue rewards without requiring full user registration while preventing multiple redemptions at the same location,
 the many-to-many relationship \texttt{receives\_voucher} ($N:M$) links \texttt{Customer} and \texttt{Company}.
 This relationship stores the unique \texttt{voucher\_code} and an \texttt{is\_used} flag, ensuring that each patron can redeem a voucher only once per venue.
-
 
 \newpage
 
