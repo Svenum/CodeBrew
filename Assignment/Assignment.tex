@@ -794,6 +794,29 @@ The page also includes a small floating button that, when clicked, displays info
 The wireframes do not include this pop-up, as the precise wording and data handling conditions have not yet been determined.
 Its appearance will be comparable to the straightforward pop-up depicted in \autoref{fig:wf_scan}.
 
+\subsubsection{Voucher QR-Code pop-up}
+\label{sec:qr_code}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.85\textwidth]{wireframe/09.2_VoucherAfterFeedbackPopup.drawio.png}
+	\caption[Feedback form]{Popup containing the QR-Code for redeeming the beverage.}
+	\label{fig:wf_redeemqr}
+\end{figure}
+
+\autoref{fig:wf_redeemqr} shows the pop-up containing the generated QR-Code for redemption of the beverage. 
+This QR-Code can either be used directly or later and will redirect to the redemption page for the bartender (see \autoref{fig:wf_redemptionpage}). 
+It is displayed after clicking the "send" button on the feedback page.
+\subsubsection{Redemption page}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.85\textwidth]{wireframe/09.3_VoucherAfterFeedbackREDEEMPopup.drawio.png}
+	\caption[Feedback form]{Redemption page for redeeming the voucher.}
+	\label{fig:wf_redemptionpage}
+\end{figure}
+
+\autoref{fig:wf_redemptionpage} shows the redemption page which the bartender is redirected to, upon scanning the QR-Code (see \autoref{sec:qr_code}).
+Sliding the slider results in the database updating the voucher status to be redeemed.
+
 
 \newpage
 \begingroup
