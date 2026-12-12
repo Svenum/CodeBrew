@@ -137,7 +137,7 @@ The main goal of the project is to provide on-trade owners with a platform to co
 CodeBrew provides on-trade owners with an outsourced website that lets them analyse customer feedback and preferences, either for their own use or in cooperation with their brewery suppliers.
 The platform also manages the feedback form for customers and ensures the secure handling of all data.
 Customers can receive one free beer voucher per seller for completing the survey.
-Their data and creation of voucher will securely be handled by CodeBrew so that the feedback giver's data stays anonymous to the seller and is handled by a neutral party.
+Their data and creation of vouchers will securely be handled by CodeBrew so that the feedback giver's data stays anonymous to the seller and is handled by a neutral party.
 After submitting feedback, the customer receives a voucher code linked to their email address, which is the only personal data required.
 The code is displayed immediately on the website as a QR code.
 In the venue, staff scan the code and the system checks it against the redemption status in the database: the voucher is either accepted and marked as redeemed, or declined.
@@ -148,15 +148,14 @@ In the venue, staff scan the code and the system checks it against the redemptio
 The development of a website, which serves different objectives.
 For the seller: providing insight on anonymised statistics and written customer feedback for their beer.
 For the customer a feedback form providing a beer survey template designed by CodeBrew specialized on beer while also being able to add more survey blocks if giving feedback for more than one bought beer is wanted.
-The beers will be chosen over a dropdown menu containing the seller's beers.
+The beers will be chosen over a dropdown menu containing the seller's beers, which the seller can edit themselves.
 The form will also request the guest's e-mail address for tracking of vouchers.
 The data will be stored in a fitting database accordingly.
 
-\subsection{Database}
+\subsubsection{Database}
 To ensure reliable data storage and high data integrity, CodeBrew employs a relational database management system based on PostgreSQL.
 The database is structured to ensure that data for On-Trade Companies, their assigned beer assortment, submitted customer feedback,
 and generated vouchers are stored clearly. In accordance with the defined MVP constraints,
-the CodeBrew team will initially populate and maintain the location-specific beer data. Furthermore,
 the database design incorporates core security and compliance requirements from the start, including password hashing for corporate accounts,
 data minimisation in accordance with GDPR, and redemption flags to prevent the misuse or multiple redemption of vouchers.
 
@@ -184,7 +183,7 @@ This MVP is also described by the following use case diagram \autoref{fig:use_ca
 
 \subsection{Constraints}
 The form which can be created by a company is at the start just a \textbf{static template} where the different beers, which the on-trade company sells, can be selected.
-Which beers are selectable is also static. Beers can only be added by the CodeBrew team.
+Which beers are selectable is also static. Beers can be added by either the CodeBrew team or the companies themselves.
 
 \subsection{Initial resources}
 The project's human resources are 2 backend developer, 1 database engineer, 1 frontend developer, who is additionally the project owner.
@@ -418,7 +417,7 @@ The following Table \ref{tab:stakeholder_requirements} lists the corresponding r
 	\endfoot
 
 	1 & On-Trade Companies & The operator requires their specific beer assortment to be available for customer feedback. &
-	The system must provide a pre-configured, specific list of beer types in the feedback form based on prior arrangement. \\
+	The system must provide an interface for the operator to flexibly input different types of beer into the system. \\
 	2 & On-Trade Companies & The operator requires a way to evaluate feedback. &
 	The system must aggregate collected customer reviews per beer type and present them graphically to the operator. \\
 	3 & On-Trade Companies & There must be protection against voucher misuse. &
@@ -444,6 +443,46 @@ The following Table \ref{tab:stakeholder_requirements} lists the corresponding r
 	The database must be proactively structured so that aggregated exports regarding the popularity of various types can be generated in the future. \\
 \end{xltabular}
 
+\section{Risk Assessment}
+\subsection{Initial Risk Register}
+Table \ref{tbl:risk_register} maps out the initial risk potential for this project by describing and categorizing the risks, estimating their likelihood (L), impact (I) and severity (S) on the project.
+Likelihood and Impact each are rated in a numerical scale from 1 to 9, with 1-3 meaning unlikely to occur for likelihood and minor consequences for impact.
+From 4-6 there is a medium possibility for risk occurrence as well as moderate consequences, for 7-9 it is very likely occurrence and severe impact.
+The severity of each risk is calculated by multiplying likelihood and impact, extending the scale to 1-81.
+It also includes risk owners and possible mitigation strategies.
+
+\begin{table}[H]
+	\centering
+	\begin{tabularx}{0.9\textwidth}{|c|X|c|c|c|p{2cm}|p{3cm}|}
+		\hline
+		\thead{ID} & \thead{Risk                                                                                                                                                                                      \\Description} & \thead{L}  & \thead{I}    & \thead{S}  & \thead{Risk\\owners} & \thead{Risk\\Response}\\
+		\hline
+		R01        & Unauthorized access to developer accounts                                            & 5 & 9 & 45 & Backend developer  & Implement secure authentication                                         \\
+		\hline
+		R02        & Unauthorized access to another company's data                                        & 5 & 8 & 40 & Backend developer  & Implement access control and ownership checks                           \\
+		\hline
+		R03        & Incorrect form creation and submission leads to corrupted data                       & 3 & 7 & 21 & Backend developer  & Implement server-side input validation                                  \\
+		\hline
+		R04        & Technical errors prevent application access                                          & 2 & 8 & 16 & Development Team   & Implement error logging and handling measures                           \\
+		\hline
+		R05        & Loss of company or customer data                                                     & 3 & 7 & 21 & Database engineer  & Implement regular database backups                                      \\
+		\hline
+		R06        & Cross-Site-Scripting (XSS): malicious scripts inserted into forms affect other users & 5 & 7 & 35 & Frontend developer & Implement input validation, output encoding and Content Security Policy \\
+		\hline
+		R07        & Malicious database access through SQL injection                                      & 4 & 9 & 36 & Backend developer  & Use parameterized queries and perform input validation                  \\
+		\hline
+		R08        & Exploitation of known vulnerabilities within third party libraries                   & 6 & 8 & 48 & Development Team   & Regularly scan dependencies and apply updates                           \\
+		\hline
+		R09        & Voucher misuse                                                                       & 2 & 5 & 10 & Database engineer  & Implement voucher expiration and use limit functions                    \\
+		\hline
+		R10        & Schedule delays                                                                      & 5 & 6 & 30 & Development Team   & Regularly discuss project progress and update kanbanboard               \\
+		\hline
+	\end{tabularx}
+	\caption{Initial risk register}
+	\label{tbl:risk_register}
+\end{table}
+
+\newpage
 \section{Communication}
 
 \subsection{Meetings}
@@ -554,7 +593,70 @@ What each path will be for is described in \autoref{tbl:sitemap}.
 	\label{tbl:sitemap}
 \end{table}
 
-\subsection{Sequence diagrams}
+\subsection{Database}
+\subsubsection{Entity-Relationship Diagram}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{images/er_diagram.drawio.png}
+\caption{Entity-Relationship Diagram (Chen Notation)}
+\label{fig:er_diagram}
+\end{figure}
+
+\autoref{fig:er_diagram} illustrates the conceptual Entity-Relationship (ER) diagram of the CodeBrew application,
+modelled using the Chen notation \cite{10.1145/320434.320440}.
+Each \texttt{Company} entity represents a physical bar or restaurant identified by a unique \texttt{name} and an \texttt{id} used for routing and QR code generation,
+and additionally stores the login \texttt{email} and securely hashed password (\texttt{password\_hash}).
+Every \texttt{Company} can serve their specific \texttt{Beer} assortment ($N:M$).
+When a patron accesses the feedback form via QR code, a \texttt{Feedback} entity is recorded for the respective \texttt{Company} ($1:N$) and linked to a \texttt{Customer} entity ($1:N$).
+Because patrons can rate multiple beers within a single form submission, an individual \texttt{Feedback} entity is created for each evaluated \texttt{Beer} ($1:N$),
+storing a numerical \texttt{rating} (1--5), a repurchase indicator (\texttt{would\_order\_again}), and an optional (\texttt{comment}) for the selected variety.
+Finally, to issue rewards without requiring full user registration while preventing multiple redemptions at the same location,
+the many-to-many relationship \texttt{receives\_voucher} ($N:M$) links \texttt{Customer} and \texttt{Company}.
+This relationship stores the unique \texttt{voucher\_code}, a \texttt{created\_at} timestamp and an \texttt{is\_used} flag, ensuring that each patron can redeem a voucher only once per venue.
+
+\subsubsection{Relational Database Schema}
+
+To translate the conceptual ER model into a relational structure, 
+the logical database schema is formalised in standard relation schema notation based on Codd's relational model~\cite{codd1970}.
+To maintain a consistent one-to-one mapping with the conceptual entities and foreign key prefixes, all relations follow a singular \texttt{snake\_case} naming convention.
+With primary keys \underline{underlined} and foreign keys \textit{italicised}, the resulting relations are defined as follows:
+
+\begin{itemize}
+	\item \texttt{company(\underline{id}, name, email, password\_hash)}
+	\item \texttt{customer(\underline{id}, email)}
+	\item \texttt{beer(\underline{id}, name)}
+	\item \texttt{company\_beer(\underline{\textit{company\_id}}, \underline{\textit{beer\_id}})}
+	\item \texttt{voucher(\underline{\textit{company\_id}}, \underline{\textit{customer\_id}}, voucher\_code, is\_used, created\_at)}
+	\item \texttt{feedback(\underline{id}, \textit{company\_id}, \textit{customer\_id}, \textit{beer\_id}, rating, would\_order\_again, comment, created\_at)}
+\end{itemize}
+
+Building upon this formal specification, \autoref{fig:relational_schema} illustrates the physical relational schema in Crow's Foot notation~\cite{martin1990ie}, 
+enriched with concrete PostgreSQL data types and integrity constraints.
+Each core entity, \texttt{company}, \texttt{customer}, \texttt{beer}, and \texttt{feedback}, 
+uses a universally unique identifier (\texttt{id} of type \texttt{UUIDv7}) as its surrogate primary key.
+Database-level \texttt{UNIQUE} constraints enforce data distinctiveness on \texttt{company.email}, \texttt{customer.email}, and \texttt{voucher.voucher\_code}, 
+whereas \texttt{company.name} is intentionally kept non-unique to accommodate venues sharing identical names.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{images/relational_schema.drawio.png}
+\caption{Relational Database Schema}
+\label{fig:relational_schema}
+\end{figure}
+
+In accordance with relational normalisation rules, the three $1:N$ relationships connected to \texttt{feedback} are resolved by embedding \texttt{company\_id}, 
+\texttt{customer\_id}, and \texttt{beer\_id} as mandatory foreign keys within \texttt{feedback}.
+Because \texttt{feedback} retains its own independent primary key rather than inheriting its identity from the parent tables, 
+these associations are modelled as non-identifying relationships (dashed lines).
+Conversely, the two conceptual $N:M$ relationships are decomposed into associative tables connected via identifying relationships (solid lines):
+\texttt{company\_beer} links venues to their beer assortment via a composite primary key (\texttt{company\_id}, \texttt{beer\_id}), 
+whereas \texttt{voucher} combines a composite primary key (\texttt{company\_id}, \texttt{customer\_id}) with a unique \texttt{voucher\_code}, 
+a \texttt{created\_at} timestamp and an \texttt{is\_used} flag.
+Enforcing composite primary keys on both junction tables implicitly guarantees \texttt{NOT NULL} on the key columns, prevents duplicate beer assignments, 
+and ensures at the schema level that each patron can receive at most one voucher per venue.
+
+
+\subsection{Sequence Diagrams}
 \subsubsection{Login}
 The sequence diagram (refer to \autoref{fig:sequence_login}) illustrates the login flow of a (on-trade) user.
 The involved components are the user, their browser and the CodeBrew website employing Auth.js, Drizzle ORM and PostgreSQL.
@@ -567,79 +669,99 @@ Now can the user enter their credentials, email and password, into the form.
 As the data gets submitted the browser sends it with a POST request to \code{/login}.
 The website passes this information then to the backend, in this case to Auth.js.
 
-Auth.js passes then the user information to Drizzle utilising the function \linebreak \ts{db.query.users.findFirst({where: eq(users.email, email)})}.
-Subsequently, Drizzle prepares an SQL statement (\sql|SELECT * FROM users WHERE email = $1 LIMIT 1;|) and queries the PostgreSQL database, which yields either a row containing the user information or \sql{NONE} if no user is found.
+Auth.js passes then the user information to Drizzle utilising the function \linebreak \ts{db.query.company.findFirst({where: eq(company.email, email)})}.
+Subsequently, Drizzle prepares an SQL statement (\sql|SELECT * FROM company WHERE email = $1 LIMIT 1;|) and queries the PostgreSQL database, which yields either a row containing the company information or \sql{undefined} if no company is found.
 
-This result is then casted to either a \ts{User} object or \ts{undefined}.
+	This result is then casted to either a \ts{User} object or \ts{undefined}.
 
-If a user was found, the user provided password is compared with the store password hash employing the function \ts{bcrypt.compare(password, user.password_hash)}.
-If the password is valid, Auth.js creates a JWT session token and sends it to the website.
-The website, subsequently, forwards this token as cookie to the browser.
+	If a company was found, the user provided password is compared with the store password hash employing the function \ts{bcrypt.compare(password, company.password_hash)}.
+	If the password is valid, Auth.js creates a JWT session token and sends it to the website.
+	The website, subsequently, forwards this token as cookie to the browser.
 
-The browser then redirects to \code{/[company]/dashboard} and sends an HTTP GET request back to the website.
-The site data will be received as response.
-\code{/[company]/dashboard} will be rendered and displayed by the browser to the user.
+	The browser then redirects to \code{/[company]/dashboard} and sends an HTTP GET request back to the website.
+	The site data will be received as response.
+	\code{/[company]/dashboard} will be rendered and displayed by the browser to the user.
 
-If the password is incorrect, Auth.js raises an error and the website sends an HTTP 401 (unauthorised) back to the browser which then displays the error message to the user.
+	If the password is incorrect, Auth.js raises an error and the website sends an HTTP 401 (unauthorised) back to the browser which then displays the error message to the user.
 
-When no user was found utilising the provided email, Auth.js raises an error which gets generalised and forwarded to the browser.
-Lastly displays the browser the error message to the user.
+	When no company was found utilising the provided email, Auth.js raises an error which gets generalised and forwarded to the browser.
+	Lastly displays the browser the error message to the user.
 
-\begin{landscape}
-	\begin{figure}[H]
-		\centering
-		\includegraphics[width=\linewidth]{sequence_login.drawio.png}
-		\caption{Sequence diagram for the login flow}
-		\label{fig:sequence_login}
-	\end{figure}
-\end{landscape}
+	\begin{landscape}
+		\begin{figure}[H]
+			\centering
+			\includegraphics[width=\linewidth]{sequence_login.drawio.png}
+			\caption{Sequence diagram for the login flow}
+			\label{fig:sequence_login}
+		\end{figure}
+	\end{landscape}
 
-\subsubsection{Accessing the dashboard}
-\autoref{fig.sequence_dashboard} shows the sequence of accessing the dashboard site.
-The user tries to access the site employing their browser.
-The browser sends an HTTP GET request to \code{/[company]/dashboard} which includes a JWT session token.
-The website tries to decode the JWT.
-If the decoding failes or no token is provided it redirects the user to the login page \code{/login}.
-The browser then renders the site and the error message and subsequently displays both to the user.
+	\subsubsection{Accessing the Dashboard}
+	\autoref{fig.sequence_dashboard} shows the sequence of accessing the dashboard site.
+	The user tries to access the site employing their browser.
+	The browser sends an HTTP GET request to \code{/[company]/dashboard} which includes a JWT session token.
+	The website tries to decode the JWT.
+	If the decoding failes or no token is provided it redirects the user to the login page \code{/login}.
+	The browser then renders the site and the error message and subsequently displays both to the user.
 
-When the decoding does not fail, the JWT will be sent to the Auth.js middleware which decodes the JWT again and collects the session data from it.
-Therefore, will the function \ts{await auth()} be utilised.
-If the session is not valid or expired, Auth.js will raise an error and the website redirects the user again to the login page.
+	When the decoding does not fail, the JWT will be sent to the Auth.js middleware which decodes the JWT again and collects the session data from it.
+	Therefore, will the function \ts{await auth()} be utilised.
+	If the session is not valid or expired, Auth.js will raise an error and the website redirects the user again to the login page.
 
-If the session is valid, Auth.js will check if the user still exists by calling \linebreak \ts{db.query.users.findFirst({where: eq(users.id, session.user.id)})}.
-The ORM translates this call to the SQL query \linebreak \sql{SELECT * FROM users WHERE id = $1;}.
-Subsequently, the database yields either a row or \ts{undefined}.
-The received data will then be transformed into either a \ts{User} object or \ts{undefined}.
+	If the session is valid, Auth.js will check if the company still exists by calling \linebreak \ts{db.query.company.findFirst({where: eq(company.id, session.company.id)})}.
+	The ORM translates this call to the SQL query \linebreak \sql{SELECT * FROM company WHERE id = $1;}.
+	Subsequently, the database yields either a row or \ts{undefined}.
+	The received data will then be transformed into either a \ts{User} object or \ts{undefined}.
 
-If the user is undefined, Auth.js raises an error, the website redirects to the login page and the browser displays the page containing the error message to the user.
+	If the company is undefined, Auth.js raises an error, the website redirects to the login page and the browser displays the page containing the error message to the user.
 
-If the user does exist, Auth.js will return \ts{true}.
-The website now knows that the session is valid and the user still exists.
-After this, calls the website, the following function which employs Drizzle:
-\begin{minted}[gobble=1]{ts}
-  db.query.companies.getFeedback({where: eq(users.company_id, session.company_id
+	If the company does exist, Auth.js will return \ts{true}.
+	The website now knows that the session is valid and the company still exists.
+	After this, calls the website, the following function which employs Drizzle:
+	\begin{minted}[gobble=1]{ts}
+  db.query.company.getFeedback({where: eq(company.id, session.company.id
 \end{minted}
-to get the feedback data from the database.
-Subsequently, Drizzle employs the following SQL query:
-\begin{minted}[gobble=1]{sql}
-  SELECT * FROM feedbacks
-  LEFT JOIN companies ON feedbacks.company_id = companies.id
-  LEFT JOIN users ON users.company_id = companies.id
-  WHERE users.company_id = $1;
+	to get the feedback data from the database.
+	Subsequently, Drizzle employs the following SQL query:
+	\begin{minted}[gobble=1]{sql}
+  SELECT * FROM feedback
+  LEFT JOIN company ON feedback.company_id = company.id
+  WHERE company.id = $1;
 \end{minted}
-PostgreSQL will yield either an array of rows or \ts{undefined}.
-This data is then casted into an array consisting of \ts{Company} objects or stays \ts{undefined} and send to the website by Drizzle.
+	PostgreSQL will yield either an array of rows or \ts{undefined}.
+	This data is then casted into an array consisting of \ts{Company} objects or stays \ts{undefined} and send to the website by Drizzle.
 
-Lastly renders the website the charts and sends the side data with an HTTP 200 code back to the browser, which renders the site and displays the dashboard to the user.
+	Lastly renders the website the charts and sends the side data with an HTTP 200 code back to the browser, which renders the site and displays the dashboard to the user.
 
-\begin{landscape}
-	\begin{figure}[H]
+	\begin{landscape}
+		\begin{figure}[H]
+			\centering
+			\includegraphics[width=\linewidth]{sequence_dashboard.drawio.png}
+			\caption{sequence diagram for accessing the dashboard}
+			\label{fig.sequence_dashboard}
+		\end{figure}
+	\end{landscape}
+
+	\subsection{Database}
+	\subsubsection{Entity-Relationship Diagram}
+	\begin{figure}[htbp]
 		\centering
-		\includegraphics[width=\linewidth]{sequence_dashboard.drawio.png}
-		\caption{sequence diagram for accessing the dashboard}
-		\label{fig.sequence_dashboard}
+		\includegraphics[width=\textwidth]{images/er_diagram.drawio.png}
+		\caption{Entity-Relationship Diagram (Chen Notation)}
+		\label{fig:er_diagram}
 	\end{figure}
-\end{landscape}
+
+	\autoref{fig:er_diagram} illustrates the conceptual Entity-Relationship (ER) diagram of the CodeBrew application,
+	modelled using the Chen notation \cite{10.1145/320434.320440}.
+	Each \texttt{Company} entity represents a physical bar or restaurant identified by a unique \texttt{name} and an \texttt{id} used for routing and QR code generation,
+	and additionally stores the login \texttt{email} and securely hashed password (\texttt{password\_hash}).
+	Every \texttt{Company} can serve their specific \texttt{Beer} assortment ($N:M$) which is pre-configured by the CodeBrew team.
+	When a patron accesses the feedback form via QR code, a \texttt{Feedback} entity is recorded for the respective \texttt{Company} ($1:N$) and linked to a \texttt{Customer} entity ($1:N$).
+Because patrons can rate multiple beers within a single form submission, an individual \texttt{Feedback} entity is created for each evaluated \texttt{Beer} ($1:N$),
+storing a numerical \texttt{rating} (1--5), a repurchase indicator (\texttt{would\_order\_again}), and an optional (\texttt{comment}) for the selected variety.
+Finally, to issue rewards without requiring full user registration while preventing multiple redemptions at the same location,
+the many-to-many relationship \texttt{receives\_voucher} ($N:M$) links \texttt{Customer} and \texttt{Company}.
+This relationship stores the unique \texttt{voucher\_code} and an \texttt{is\_used} flag, ensuring that each patron can redeem a voucher only once per venue.
 
 \subsection{Website Layout and Text Wireframe}
 \label{sec:wireframe}
@@ -794,7 +916,7 @@ The page also includes a small floating button that, when clicked, displays info
 The wireframes do not include this pop-up, as the precise wording and data handling conditions have not yet been determined.
 Its appearance will be comparable to the straightforward pop-up depicted in \autoref{fig:wf_scan}.
 
-\subsubsection{Voucher QR-Code pop-up}
+\subsubsection{Voucher QR-Code Pop-Up}
 \label{sec:qr_code}
 \begin{figure}[H]
 	\centering
@@ -806,7 +928,8 @@ Its appearance will be comparable to the straightforward pop-up depicted in \aut
 \autoref{fig:wf_redeemqr} shows the pop-up containing the generated QR-Code for redemption of the beverage. 
 This QR-Code can either be used directly or later and will redirect to the redemption page for the bartender (see \autoref{fig:wf_redemptionpage}). 
 It is displayed after clicking the "send" button on the feedback page.
-\subsubsection{Redemption page}
+
+\subsubsection{Redemption Page}
 \begin{figure}[H]
 	\centering
 	\includegraphics[width=0.85\textwidth]{wireframe/09.3_VoucherAfterFeedbackREDEEMPopup.drawio.png}
@@ -819,6 +942,7 @@ Sliding the slider results in the database updating the voucher status to be red
 
 
 \newpage
+
 \begingroup
 \setstretch{1.0}
 \hbadness=9999
