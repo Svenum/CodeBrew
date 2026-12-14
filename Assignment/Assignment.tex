@@ -398,7 +398,7 @@ Following the identification of the stakeholders and the definition of the engag
 the specific requirements of the stakeholders are identified.
 These are fundamental for identifying the system requirements and to ensure that the needs of the stakeholders are met.
 The following Table \ref{tab:stakeholder_requirements} lists the corresponding requirements.
-\begin{xltabular}{\textwidth}{@{} c p{2.5cm} p{4cm} X @{}}
+\begin{xltabular}{\linewidth}{@{} c p{2.5cm} p{4cm} X @{}}
 
 	\caption{Stakeholder Requirements}
 	\label{tab:stakeholder_requirements} \\
@@ -656,7 +656,7 @@ Enforcing composite primary keys on both junction tables implicitly guarantees \
 and ensures at the schema level that each patron can receive at most one voucher per venue.
 
 
-\subsection{Sequence diagrams}
+\subsection{Sequence Diagrams}
 \subsubsection{Login}
 The sequence diagram (refer to \autoref{fig:sequence_login}) illustrates the login flow of a (on-trade) user.
 The involved components are the user, their browser and the CodeBrew website employing Auth.js, Drizzle ORM and PostgreSQL.
@@ -696,7 +696,7 @@ Subsequently, Drizzle prepares an SQL statement (\sql|SELECT * FROM company WHER
 		\end{figure}
 	\end{landscape}
 
-	\subsubsection{Accessing the dashboard}
+	\subsubsection{Accessing the Dashboard}
 	\autoref{fig.sequence_dashboard} shows the sequence of accessing the dashboard site.
 	The user tries to access the site employing their browser.
 	The browser sends an HTTP GET request to \code{/[company]/dashboard} which includes a JWT session token.
@@ -762,6 +762,184 @@ storing a numerical \texttt{rating} (1--5), a repurchase indicator (\texttt{woul
 Finally, to issue rewards without requiring full user registration while preventing multiple redemptions at the same location,
 the many-to-many relationship \texttt{receives\_voucher} ($N:M$) links \texttt{Customer} and \texttt{Company}.
 This relationship stores the unique \texttt{voucher\_code} and an \texttt{is\_used} flag, ensuring that each patron can redeem a voucher only once per venue.
+
+\subsection{Website Layout and Text Wireframe}
+\label{sec:wireframe}
+The following graphics show the different pages the CodeBrew website provides to the customer and the on-trade user.
+Since a conventional wireframe would not fit within the format of this document, the pages cannot be presented in that way.
+Instead of arrows connecting the pages, captions and paragraphs are used to show the correlation between the pages.
+These paragraphs also describe the actions that can be performed on each page.
+
+% ---------- Company pages ----------
+\subsubsection{Landing Page}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.9\textwidth]{wireframe/00_Mainpage.drawio.png}
+	\caption{The CodeBrew landing page}
+	\label{fig:wf_landing}
+\end{figure}
+
+\autoref{fig:wf_landing} visualises the CodeBrew landing page.
+Included will be information about the company itself, the product and why it is useful for on-trade owners as well as some example graphics for potential customers.
+Customers are able to access the login page from here (see \autoref{fig:wf_login}).
+Also included is a ``Register now!'' button, which redirects to the registration page (see \autoref{fig:wf_register}).
+
+\subsubsection{Registration Page}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.9\textwidth]{wireframe/01_Registerpagepage.drawio.png}
+	\caption{The CodeBrew customer registration page}
+	\label{fig:wf_register}
+\end{figure}
+
+\autoref{fig:wf_register} shows the registration page for new customers.
+Customers need to provide the company name, a password and the company e-mail address, which is used to manage data and see statistics.
+There is a possibility to add beers in the registration phase, which helps CodeBrew to form a fitting individual quote.
+Further beers can afterwards be added in the settings while logged in (see \autoref{fig:wf_settings}).
+
+\subsubsection{Registration Pop-Up}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.9\textwidth]{wireframe/02_RegisterPopUp.drawio.png}
+	\caption{Registration pop-up with further proceeding information}
+	\label{fig:wf_register_popup}
+\end{figure}
+
+\autoref{fig:wf_register_popup} visualises the pop-up window that will appear after clicking the ``Register'' button from \autoref{fig:wf_register}.
+It explains that the potential customer will receive a mail from the CodeBrew team including a proposed quote and further details regarding the next steps.
+The account will be activated after everything has been discussed and the business contract is signed.
+
+\subsubsection{Login Page}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.9\textwidth]{wireframe/03_Loginpage.drawio.png}
+	\caption{Login page for returning customers}
+	\label{fig:wf_login}
+\end{figure}
+
+\autoref{fig:wf_login} describes the look of the login page including a field for the company e-mail address and password.
+The possibility of staying logged in is given, as well as an option for resetting the password and the redirection to the registration page (see \autoref{fig:wf_register}).
+
+\subsubsection{Password Reset}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.9\textwidth]{wireframe/03.2_Passwordreset.drawio.png}
+	\caption{Password reset pop-up window}
+	\label{fig:wf_reset}
+\end{figure}
+
+\autoref{fig:wf_reset} shows the pop-up window which appears if ``Forgot password?'' from \autoref{fig:wf_login} is clicked.
+After inputting a valid customer e-mail address and clicking ``Send e-mail'', a mail containing instructions on resetting the password will be sent.
+
+\subsubsection{Main Dashboard Page}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.9\textwidth]{wireframe/04_MainDashboardPage.drawio.png}
+	\caption[Main dashboard page]{The main dashboard page containing visualised analytical information}
+	\label{fig:wf_dashboard}
+\end{figure}
+
+\autoref{fig:wf_dashboard} demonstrates the main dashboard, which is called after successfully logging in.
+This page depicts the overall information and analysis on the sold beer, including all brands and different beers provided by the on-trade owner on which feedback has been given.
+The page provides the possibility to filter weekly, monthly, yearly and overall.
+The navigation bar at the top also enables the user to log out through the ``Logout'' button.
+The placeholder profile picture at the top right also serves as a menu, as shown in \autoref{fig:wf_menu}.
+
+\subsubsection{Beer Specific Dashboard}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.9\textwidth]{wireframe/05_BeerSpecificDashboardPage.drawio.png}
+	\caption[Beer specific dashboard page]{The beer specific dashboard page containing visualised analytical information}
+	\label{fig:wf_beer_dashboard}
+\end{figure}
+
+\autoref{fig:wf_beer_dashboard} shows the analytics page for a specific beer.
+This page can be called when clicking on a specific beer in the main dashboard (see \autoref{fig:wf_dashboard}).
+It gives the on-trade owner the ability to read what customers say about their chosen beer, both in words and through provided numerical statistics.
+
+\subsubsection{Menu Pop-Up}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.9\textwidth]{wireframe/06_MenuPopUp.drawio.png}
+	\caption{A pop-up menu that is called by clicking on the user icon}
+	\label{fig:wf_menu}
+\end{figure}
+
+\autoref{fig:wf_menu} demonstrates the action of clicking on the user icon.
+Clicking on the user icon calls page options such as ``Statistics'', which calls the main statistics page (see \autoref{fig:wf_dashboard}), and ``Settings'', calling the settings page (see \autoref{fig:wf_settings}).
+``Placeholder'' demonstrates the possibility of further options to be added depending on future features.
+
+\subsubsection{Settings Page}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.9\textwidth]{wireframe/07_SettingsPage.drawio.png}
+	\caption{Layout of the settings page}
+	\label{fig:wf_settings}
+\end{figure}
+
+\autoref{fig:wf_settings} visualises the layout of the current settings page.
+The customer is given the option of resetting the password while being logged in, as well as adding new beers.
+All changes have to be confirmed via the ``Save'' button before they are applied in CodeBrew's system.
+
+% ---------- Feedback process ----------
+\subsubsection{Feedback Process}
+The following represents the on-trade's customer side of the CodeBrew website.
+The feedback page is separate from the company pages.
+The images shown are in the desktop format for visualisation purposes only.
+The practical product will contain the phone format version, since customers are more likely to open the feedback form on their phone.
+
+\subsubsection{Scan}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.9\textwidth]{wireframe/08_QRScanPopUp.drawio.png}
+	\caption{Pop-up with information about legal drinking age}
+	\label{fig:wf_scan}
+\end{figure}
+
+\autoref{fig:wf_scan} shows the pop-up which appears after scanning the on-trade owner's QR code.
+The website gets rendered only after clicking ``Ok'' and therefore accepting the terms \& conditions.
+
+\subsubsection{Feedback Form}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.9\textwidth]{wireframe/09_FeedbackPage.drawio.png}
+	\caption[Feedback form]{Feedback form containing a questionnaire about given beers which is extendable and provides information about data handling}
+	\label{fig:wf_feedback}
+\end{figure}
+
+\autoref{fig:wf_feedback} shows the feedback form given to the on-trade owner's customer after scanning the QR code and accepting the terms and conditions (see \autoref{fig:wf_scan}).
+The possible questions chosen by the CodeBrew team are presented in a separate block.
+This enables the user to extend the form by adding another such block through clicking the ``+'' symbol.
+Sending the form counts as one feedback.
+This is ensured by providing one e-mail address at the top, regardless of the number of filled-out blocks for different beers.
+The page also includes a small floating button that, when clicked, displays information regarding data handling.
+The wireframes do not include this pop-up, as the precise wording and data handling conditions have not yet been determined.
+Its appearance will be comparable to the straightforward pop-up depicted in \autoref{fig:wf_scan}.
+
+\subsubsection{Voucher QR-Code Pop-Up}
+\label{sec:qr_code}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.85\textwidth]{wireframe/09.2_VoucherAfterFeedbackPopup.drawio.png}
+	\caption[Feedback form]{Popup containing the QR-Code for redeeming the beverage.}
+	\label{fig:wf_redeemqr}
+\end{figure}
+
+\autoref{fig:wf_redeemqr} shows the pop-up containing the generated QR-Code for redemption of the beverage. 
+This QR-Code can either be used directly or later and will redirect to the redemption page for the bartender (see \autoref{fig:wf_redemptionpage}). 
+It is displayed after clicking the "send" button on the feedback page.
+
+\subsubsection{Redemption Page}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.85\textwidth]{wireframe/09.3_VoucherAfterFeedbackREDEEMPopup.drawio.png}
+	\caption[Feedback form]{Redemption page for redeeming the voucher.}
+	\label{fig:wf_redemptionpage}
+\end{figure}
+
+\autoref{fig:wf_redemptionpage} shows the redemption page which the bartender is redirected to, upon scanning the QR-Code (see \autoref{sec:qr_code}).
+Sliding the slider results in the database updating the voucher status to be redeemed.
+
 
 \newpage
 
