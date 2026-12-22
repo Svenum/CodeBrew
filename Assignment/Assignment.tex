@@ -742,6 +742,100 @@ Subsequently, Drizzle prepares an SQL statement (\sql|SELECT * FROM company WHER
 		\end{figure}
 	\end{landscape}
 
+	\subsubsection{Submitting the Feedback Form}
+	\autoref{fig:sequence_form_submission} depicts the process of a submitting a customers feedback form and then generating and assigning a voucher.
+	The components used for the diagram are the customer, their browser and the CodeBrew Website connected to PostgreSQL through Drizzle ORM.
+	The sequence begins with the customer scanning the QR code to access the feedback form. 
+	The browser sends an HTTP GET request to \code{/[company]/form}.
+	The website then checks for the company with the Drizzle query function
+	\begin{minted}[gobble=1]{ts}
+  db.query.company.findFirst({where: eq(company.id, companyId)})
+\end{minted}
+	Drizzle translates this function into the SQL query \sql{SELECT * FROM company WHERE id = $1;} that returns the corresponding company from the PostgreSQL database.
+	This result is then given to the website either as a company object or as \ts{undefined}.
+	If the queried company exists, the browser receives the initial site data from the website and displays a popup requesting the customer to confirm them being of legal drinking age.
+
+	Once the customer has confirmed their age, the browser requests the feedback form data from the website, 
+	which then queries Drizzle ORM with the following function:
+	\begin{minted}[gobble=1]{ts}
+  db.query.company_beer.findMany({where: eq(company_beer.company_id, companyId), with: {beer: true}})
+\end{minted}
+	The function then is translated by the ORM into SQL:
+	\begin{minted}[gobble=1]{sql}
+  SELECT beer.* FROM beer
+  JOIN company_beer ON beer.id = company_beer.beer_id 
+  WHERE company.id = $1;
+\end{minted}
+	The database returns an array of rows containing the respective selectable beers that the website then inserts into the feedback form template.
+	It then sends the readied form to the browser, that displays it to the customer to be filled out.
+	
+	The customer can now enter their email address, select a beer, rate it and answer corresponding questions.
+	The  customer may provide feedback for multiple beers by adding another feedback block through clicking the + button.
+	This interaction is represented by the loop fragment.
+
+	Once the customer chooses to submit the form, the browser sends an HTTP POST request to \code{/[company]/form}.
+	The website validates the submitted form data and further checks if the selected beers belong to the correct companys beer assortment.
+	For this, the website uses the function for the ORM:
+	\begin{minted}[gobble=1]{ts}
+  db.query.company_beer.findMany({where: beerCondition})
+\end{minted}
+	The corresponding SQL query translation is 
+	\begin{minted}[gobble=1]{ts}
+  SELECT beer_id FROM company_beer 
+  WHERE company_id = $1 AND beer_id IN (...);
+\end{minted}
+	The database returns the correct beer IDs, that Drizzle then sends to the website.
+
+	Further the website checks if the customer email already exists in the database with the query function:
+	\begin{minted}[gobble=1]{ts}
+  db.query.customer.findFirst({where: eq(customer.email, email)})
+\end{minted}
+	translated into \sql{SELECT * FROM customer WHERE email = $1 LIMIT 1;} that either returns the customer data right away or returns \ts{undefined}, 
+	after which the website requests the customer to be added to the database and their data to be returned:
+	\begin{minted}[gobble=1]{ts}
+  db.insert(customer).values({email}).returning()
+\end{minted}
+	SQL function between ORM and database:
+	\begin{minted}[gobble=1]{ts}
+  INSERT INTO customer (email) VALUES ($1) RETURNING *;
+\end{minted}
+	The newly added customers data is then returned to the website from the database through Drizzle.
+
+	Next, the website queries if the customer has been assigned a voucher by the company respective to their feedback yet:
+	\begin{minted}[gobble=1]{ts}
+  db.query.voucher.findFirst({where: voucherCondition})
+\end{minted}
+	SQL function translation:
+	\begin{minted}[gobble=1]{ts}
+  SELECT * FROM voucher 
+  WHERE company_id = $1 AND email = $2 LIMIT 1;
+\end{minted}
+	If no voucher exists yet, the website generates a unique voucher token and starts a database transaction with the function
+	\begin{minted}[gobble=1]{ts}
+  db.transaction(async (tx) => {...})
+\end{minted}
+	Within the transaction the feedback form data and the according generated voucher are inserted into their respective database tables:
+	\begin{minted}[gobble=1]{ts}
+  INSERT INTO feedback (...) VALUES (...); 
+  INSERT INTO voucher (...) VALUES (...);
+\end{minted}
+	The use of a transaction ensures that either the data transfer is complete and successful or it is cancelled and produces no errors.
+
+	If the transaction is successful, the website generates a voucher redemption URL and a corresponding QR code.
+	The voucher data is then sent to the browser, that renders and displays the QR code in a voucher pop-up to the customer.
+	If the transaction fails, the browser receives a submission error, that is then displayed to the customer.
+
+	If the customer has already received a voucher for their feedback, the website returns an HTTP 409 (Conflict), and the browser displays a voucher eligibility error.
+
+	If no company was found during the starting database query, the website returns a HTTP 404 (not found), that the browser then displays to the customer.
+
+	\begin{figure}[H]
+			\centering
+			\includegraphics[width=\linewidth]{sequence_form_submission.drawio.png}
+			\caption{Sequence diagram for the feedback form submission}
+			\label{fig:sequence_form_submission}
+		\end{figure}
+
 	\subsection{Database}
 	\subsubsection{Entity-Relationship Diagram}
 	\begin{figure}[htbp]
