@@ -742,26 +742,112 @@ Subsequently, Drizzle prepares an SQL statement (\sql|SELECT * FROM company WHER
 		\end{figure}
 	\end{landscape}
 
-	\subsection{Database}
-	\subsubsection{Entity-Relationship Diagram}
-	\begin{figure}[htbp]
-		\centering
-		\includegraphics[width=\textwidth]{images/er_diagram.drawio.png}
-		\caption{Entity-Relationship Diagram (Chen Notation)}
-		\label{fig:er_diagram}
-	\end{figure}
+	\subsubsection{Submitting the Feedback Form}
+	\autoref{fig:sequence_form_submission} depicts the process of a submitting a customers feedback form and then generating and assigning a voucher.
+	The components used for the diagram are the customer, their browser and the CodeBrew Website connected to PostgreSQL through Drizzle ORM.
+	The sequence begins with the customer scanning the QR code to access the feedback form. 
+	The browser sends an HTTP GET request to \code{/[company]/form}.
+	The website then checks for the company with the Drizzle query function
+	\begin{minted}[gobble=1]{ts}
+  db.query.company.findFirst({where: eq(company.id, companyId)})
+\end{minted}
+	Drizzle translates this function into the SQL query \sql{SELECT * FROM company WHERE id = $1;} that returns the corresponding company from the PostgreSQL database.
+	This result is then given to the website either as a company object or as \ts{undefined}.
+	If the queried company exists, the browser receives the initial site data from the website and displays a popup requesting the customer to confirm them being of legal drinking age.
 
-	\autoref{fig:er_diagram} illustrates the conceptual Entity-Relationship (ER) diagram of the CodeBrew application,
-	modelled using the Chen notation \cite{10.1145/320434.320440}.
-	Each \texttt{Company} entity represents a physical bar or restaurant identified by a unique \texttt{name} and an \texttt{id} used for routing and QR code generation,
-	and additionally stores the login \texttt{email} and securely hashed password (\texttt{password\_hash}).
-	Every \texttt{Company} can serve their specific \texttt{Beer} assortment ($N:M$) which is pre-configured by the CodeBrew team.
-	When a patron accesses the feedback form via QR code, a \texttt{Feedback} entity is recorded for the respective \texttt{Company} ($1:N$) and linked to a \texttt{Customer} entity ($1:N$).
-Because patrons can rate multiple beers within a single form submission, an individual \texttt{Feedback} entity is created for each evaluated \texttt{Beer} ($1:N$),
-storing a numerical \texttt{rating} (1--5), a repurchase indicator (\texttt{would\_order\_again}), and an optional (\texttt{comment}) for the selected variety.
-Finally, to issue rewards without requiring full user registration while preventing multiple redemptions at the same location,
-the many-to-many relationship \texttt{receives\_voucher} ($N:M$) links \texttt{Customer} and \texttt{Company}.
-This relationship stores the unique \texttt{voucher\_code} and an \texttt{is\_used} flag, ensuring that each patron can redeem a voucher only once per venue.
+	Once the customer has confirmed their age, the browser requests the feedback form data from the website, 
+	which then queries Drizzle ORM with the following function:
+	\begin{minted}[gobble=1]{ts}
+  db.query.company_beer.findMany({where: eq(company_beer.company_id, companyId), with: {beer: true}})
+\end{minted}
+	The function then is translated by the ORM into SQL:
+	\begin{minted}[gobble=1]{sql}
+  SELECT beer.* FROM beer
+  JOIN company_beer ON beer.id = company_beer.beer_id 
+  WHERE company.id = $1;
+\end{minted}
+	The database returns an array of rows containing the respective selectable beers that the website then inserts into the feedback form template.
+	It then sends the readied form to the browser, that displays it to the customer to be filled out.
+	
+	The customer can now enter their email address, select a beer, rate it and answer corresponding questions.
+	The  customer may provide feedback for multiple beers by adding another feedback block through clicking the + button.
+	This interaction is represented by the loop fragment.
+
+	Once the customer chooses to submit the form, the browser sends an HTTP POST request to \code{/[company]/form}.
+	The website validates the submitted form data and further checks if the selected beers belong to the correct companys beer assortment.
+	For this, the website uses the function for the ORM:
+	\begin{minted}[gobble=1]{ts}
+  db.query.company_beer.findMany({where: beerCondition})
+\end{minted}
+	The corresponding SQL query translation is 
+	\begin{minted}[gobble=1]{ts}
+  SELECT beer_id FROM company_beer 
+  WHERE company_id = $1 AND beer_id IN (...);
+\end{minted}
+	The database returns the correct beer IDs, that Drizzle then sends to the website.
+
+	Further the website checks if the customer email already exists in the database with the query function:
+	\begin{minted}[gobble=1]{ts}
+  db.query.customer.findFirst({where: eq(customer.email, email)})
+\end{minted}
+	translated into \sql{SELECT * FROM customer WHERE email = $1 LIMIT 1;} that either returns the customer data right away or returns \ts{undefined}, 
+	after which the website requests the customer to be added to the database and their data to be returned:
+	\begin{minted}[gobble=1]{ts}
+  db.insert(customer).values({email}).returning()
+\end{minted}
+	SQL function between ORM and database:
+	\begin{minted}[gobble=1]{ts}
+  INSERT INTO customer (email) VALUES ($1) RETURNING *;
+\end{minted}
+	The newly added customers data is then returned to the website from the database through Drizzle.
+
+	Then the website checks if the customer has already submitted a feedback form for the respective company by employing the function:
+	\begin{minted}[gobble=1]{ts}
+  db.query.feedback.findFirst({where: feedbackCondition})
+\end{minted}
+	that the ORM translates into the SQL query:
+	\begin{minted}[gobble=1]{ts}
+  SELECT * FROM feedback 
+  WHERE company_id = $1 AND customer_id = $2 LIMIT 1;
+\end{minted}
+	The results are then returned through Drizzle as feedback object or as \ts{undefined}
+
+	If no previous feedback has been found, the website queries if the customer has been assigned a voucher by the company respective to their feedback yet:
+	\begin{minted}[gobble=1]{ts}
+  db.query.voucher.findFirst({where: voucherCondition})
+\end{minted}
+	SQL function translation:
+	\begin{minted}[gobble=1]{ts}
+  SELECT * FROM voucher 
+  WHERE company_id = $1 AND email = $2 LIMIT 1;
+\end{minted}
+	If no voucher exists yet, the website generates a unique voucher token and starts a database transaction with the function
+	\begin{minted}[gobble=1]{ts}
+  db.transaction(async (tx) => {...})
+\end{minted}
+	Within the transaction the feedback form data and the according generated voucher are inserted into their respective database tables:
+	\begin{minted}[gobble=1]{ts}
+  INSERT INTO feedback (...) VALUES (...); 
+  INSERT INTO voucher (...) VALUES (...);
+\end{minted}
+	The use of a transaction ensures that either the data transfer is complete and successful or it is cancelled and produces no errors.
+
+	If the transaction is successful, the website generates a voucher redemption URL and a corresponding QR code.
+	The voucher data is then sent to the browser, that renders and displays the QR code in a voucher pop-up to the customer.
+	If the transaction fails, the browser receives a submission error, that is then displayed to the customer.
+
+	If the customer has already received a voucher for their feedback, the website returns an HTTP 409 (Conflict), and the browser displays a voucher eligibility error.
+
+	If the customer has previously submitted a feedback form, the website returns an HTTP 409 (Conflict) and the browser displays an error page explaining the error.
+	
+	If no company was found during the starting database query, the website returns a HTTP 404 (not found), that the browser then displays to the customer.
+
+	\begin{figure}[H]
+			\centering
+			\includegraphics[width=\linewidth]{sequence_form_submission.drawio.png}
+			\caption{Sequence diagram for the feedback form submission}
+			\label{fig:sequence_form_submission}
+		\end{figure}
 
 \subsection{Website Layout and Text Wireframe}
 \label{sec:wireframe}
