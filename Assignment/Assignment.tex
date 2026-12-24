@@ -801,7 +801,18 @@ Subsequently, Drizzle prepares an SQL statement (\sql|SELECT * FROM company WHER
 \end{minted}
 	The newly added customers data is then returned to the website from the database through Drizzle.
 
-	Next, the website queries if the customer has been assigned a voucher by the company respective to their feedback yet:
+	Then the website checks if the customer has already submitted a feedback form for the respective company by employing the function:
+	\begin{minted}[gobble=1]{ts}
+  db.query.feedback.findFirst({where: feedbackCondition})
+\end{minted}
+	that the ORM translates into the SQL query:
+	\begin{minted}[gobble=1]{ts}
+  SELECT * FROM feedback 
+  WHERE company_id = $1 AND customer_id = $2 LIMIT 1;
+\end{minted}
+	The results are then returned through Drizzle as feedback object or as \ts{undefined}
+
+	If no previous feedback has been found, the website queries if the customer has been assigned a voucher by the company respective to their feedback yet:
 	\begin{minted}[gobble=1]{ts}
   db.query.voucher.findFirst({where: voucherCondition})
 \end{minted}
@@ -827,6 +838,8 @@ Subsequently, Drizzle prepares an SQL statement (\sql|SELECT * FROM company WHER
 
 	If the customer has already received a voucher for their feedback, the website returns an HTTP 409 (Conflict), and the browser displays a voucher eligibility error.
 
+	If the customer has previously submitted a feedback form, the website returns an HTTP 409 (Conflict) and the browser displays an error page explaining the error.
+	
 	If no company was found during the starting database query, the website returns a HTTP 404 (not found), that the browser then displays to the customer.
 
 	\begin{figure}[H]
